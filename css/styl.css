@@ -79,8 +79,9 @@ select,input[type=number],input[type=text]{width:100%;background:#fff;border:2px
 .wstega>div{flex:1;min-width:0}
 .serce{border:0;background:#fff;border-radius:50%;width:2.75rem;height:2.75rem;flex:none;font-size:1.3rem;line-height:1;color:var(--koral)}
 .srodek{padding:.9rem 1rem .4rem;display:grid;gap:.75rem;flex:1;align-content:start}
-.trasa{display:grid;grid-template-columns:auto 1fr auto;gap:.1rem .7rem;font-variant-numeric:tabular-nums}
-.trasa span:nth-child(3n+1){color:var(--szary)}.trasa span:nth-child(3n){font-weight:700}
+.trasa{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:.3rem .7rem;font-variant-numeric:tabular-nums}
+.trasa>span:nth-child(4n+1){color:var(--szary)}.trasa>span:nth-child(4n){font-weight:700;text-align:right}
+.logol{display:flex}.logol b{display:grid;place-content:center;width:28px;height:28px;border-radius:7px;background:#17255a;color:#fff;font-size:.8rem}
 .fakty{display:flex;flex-wrap:wrap;gap:.2rem .9rem;color:var(--szary);font-size:.95rem}
 .linia b{font-size:1.1rem}.linia small{color:var(--szary);margin-left:.3rem}
 .dojazd,.pogoda{display:flex;flex-wrap:wrap;gap:.15rem 1rem;font-weight:600}

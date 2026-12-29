@@ -238,6 +238,13 @@ const opisPogody = (x) => (x ? html`<span>${ikonaPogody(x)} ${x.max}° / ${x.min
 async function doczytaj(el) { const l = loty.find((x) => x.id === el.dataset.id); if (l) wstaw(el, opisPogody(await pogoda(l))); }
 const dojazd = (m) => (m.km == null ? html`<span>Brak danych o dojeździe</span>` : html`<span>🚗 ${D.czas(m.auto)}</span><span>🚌 ${D.czas(m.kom)}</span><span>📍 ${m.km} km do centrum</span>`);
 
+// Logo linii według kodu IATA z numeru lotu. Nowe logo: dopisz w scripts/logotypy.py i tutaj. Bez logo widać sam kod.
+const LOGA = new Set(['AF', 'BA', 'DY', 'FR', 'KL', 'LH', 'LO', 'PC', 'TK', 'U2', 'W6']);
+const TA_SAMA = { RR: 'FR', W4: 'W6', W9: 'W6' };
+const logo = (l, odcinek) => {
+  const kod = [odcinek.nr, l.tam.nr].map((n) => /^[A-Z0-9]{2}/.exec(n ?? '')?.[0]).find(Boolean) ?? '✈', k = TA_SAMA[kod] ?? kod;
+  return html`<span class="logol" title="${l.linia}">${LOGA.has(k) ? html`<img src="logos/${k}.svg" alt="${l.linia}" width="28" height="28">` : html`<b role="img" aria-label="${l.linia}">${kod}</b>`}</span>`;
+};
 const przewoznik = (l) => {
   const nr = [l.tam.nr, l.powrot.nr].filter((x) => /\d/.test(x ?? '')).join(', ');
   return html`<p class="linia"><span aria-hidden="true">✈️</span> <span>Przewoźnik:</span> <b>${l.linia}</b>${nr ? html` <small>${nr}</small>` : ''}</p>`;
@@ -249,9 +256,8 @@ function bilet(l) {
     <div class="wstega"><span class="em" aria-hidden="true">${m.emoji}</span><div><h3>${m.miasto}</h3><p>${flaga(l.kraj)}${kraj(l.kraj)}</p></div>
       <button type="button" class="serce" data-ulub="${l.do}" aria-pressed="${u}" aria-label="Ulubione: ${m.miasto}">${u ? '♥' : '♡'}</button></div>
     <div class="srodek">
-      ${przewoznik(l)}
-      <div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${l.z} → ${l.do}</span><span>${D.godz(l.tam.wylot)}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${l.z}</span><span>${D.godz(l.powrot.wylot)}</span></div>
-      <div class="fakty"><span>${D.dni(l.dni)}</span>${l.wPowietrzu ? html`<span>lot ok. ${D.czas(l.wPowietrzu)}</span>` : ''}<span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span></div>
+      <div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${l.z} → ${l.do}</span>${logo(l, l.tam)}<span>${D.godz(l.tam.wylot)}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${l.z}</span>${logo(l, l.powrot)}<span>${D.godz(l.powrot.wylot)}</span></div>
+      <div class="fakty"><span>${D.dni(l.dni)}</span>${l.wPowietrzu ? html`<span>lot ok. ${D.czas(l.wPowietrzu)}</span>` : ''}<span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span><span>${l.linia}</span></div>
       <div class="zmapa"><div class="dojazd">${dojazd(m)}</div><button type="button" class="okragly mapka" data-mapa="${l.id}" aria-label="Pokaż na mapie: ${m.miasto}">🗺️</button></div>
       <div class="pogoda" data-id="${l.id}">${pg ? opisPogody(pg) : html`<small>Sprawdzam pogodę…</small>`}</div>
       ${linkOferty(l)}
@@ -298,7 +304,7 @@ function rysujSzczegoly(l) {
   <div class="wn">
     <div class="naglowek"><div><span class="cena">${zl(l.cena)}</span> <small>w obie strony, za osobę</small></div>
       <div class="rzad">${bezp(l.link) ? html`<a class="glowny" href="${l.link}" target="_blank" rel="noopener">Kup u przewoźnika</a>` : ''}<button type="button" class="drugi" data-sledz>🔔 Śledź cenę</button></div></div>
-    <section><h3>Lot</h3>${przewoznik(l)}<div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${nazwaLot(l.z)} → ${l.do}</span><span>${D.godz(l.tam.wylot)}${l.tam.przylot ? `–${D.godz(l.tam.przylot)}` : ''}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${nazwaLot(l.z)}</span><span>${D.godz(l.powrot.wylot)}${l.powrot.przylot ? `–${D.godz(l.powrot.przylot)}` : ''}</span></div>
+    <section><h3>Lot</h3>${przewoznik(l)}<div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${nazwaLot(l.z)} → ${l.do}</span>${logo(l, l.tam)}<span>${D.godz(l.tam.wylot)}${l.tam.przylot ? `–${D.godz(l.tam.przylot)}` : ''}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${nazwaLot(l.z)}</span>${logo(l, l.powrot)}<span>${D.godz(l.powrot.wylot)}${l.powrot.przylot ? `–${D.godz(l.powrot.przylot)}` : ''}</span></div>
       <div class="fakty"><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div>${linkOferty(l)}</section>
     ${inne.length ? html`<section><h3>Do tego miasta także</h3><div class="rzad">${inne.map((x) => html`<button type="button" class="chip" data-inny="${x.id}">${nazwaLot(x.z)} → ${x.do}, ${D.krotko(x.od)}, ${x.linia} <b>${zl(x.cena)}</b></button>`)}</div></section>` : ''}
     <section class="gdzie"><div><h3>Z lotniska do centrum</h3><div class="dojazd">${dojazd(m)}</div>${m.czym ? html`<p>Komunikacją: ${m.czym}.</p>` : ''}
