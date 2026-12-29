@@ -1,9 +1,9 @@
-import { MIASTA, WYLOTY } from './miasta.js?v=1.18';
-import { aktywneKraje } from './regiony.js?v=1.18';
-import { DEMO, WERSJA } from './config.js?v=1.18';
-import * as D from './daty.js?v=1.18';
-import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.18';
-import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.18';
+import { MIASTA, WYLOTY } from './miasta.js?v=1.19';
+import { aktywneKraje } from './regiony.js?v=1.19';
+import { DEMO, WERSJA } from './config.js?v=1.19';
+import * as D from './daty.js?v=1.19';
+import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.19';
+import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.19';
 
 const $ = (s, w = document) => w.querySelector(s);
 /** Bezpieczny szablon: wszystko, co wstawiane, jest zamieniane na zwykły tekst, chyba że samo jest z html``. */
@@ -190,7 +190,7 @@ function komunikaty(w) {
   if (z.ryanair === 'blad' && z.aviasales !== 'ok') t.push(html`<div class="info uwaga"><p>Linie lotnicze chwilowo nie odpowiadają. Spróbuj ponownie za kilka minut.</p></div>`);
   else if (z.aviasales === 'brak-klucza') t.push(html`<div class="info uwaga"><p>Ceny na liście pochodzą z Ryanaira. ${szukane.przesiadki ? 'Lotów z przesiadką tu nie ma. ' : ''}Wizz Air, LOT i pozostałe linie sprawdzisz przez linki z gotową trasą i datami.</p><p><button type="button" class="drugi" data-innelinie>Sprawdź Wizz Air i inne linie</button></p></div>`);
   else if ([z.ryanair, z.aviasales].some((x) => x !== 'ok')) t.push(html`<div class="info uwaga"><p>Część cen się nie wczytała, więc lista może być niepełna.</p></div>`);
-  else t.push(html`<div class="info uwaga"><p>Ceny Ryanaira są bieżące. Ceny innych linii mogą mieć do 7 dni, więc na stronie oferty bywają inne.</p><p><button type="button" class="drugi" data-innelinie>Sprawdź dowolną trasę</button></p></div>`);
+  else t.push(html`<div class="info uwaga"><p>Ceny Ryanaira są bieżące. Ceny z dopiskiem „ok.” to najniższe znalezione w ostatnich 7 dniach, często u pośredników. U przewoźnika zwykle jest drożej, więc sprawdź cenę przez link przy locie.</p><p><button type="button" class="drugi" data-innelinie>Sprawdź dowolną trasę</button></p></div>`);
   if (!loty.length) t.push(html`<div class="info"><h2>Pusto w tym terminie</h2><p>Spróbuj dłuższego okresu, innej liczby dni albo zaznacz więcej lotnisk.</p></div>`);
   wstaw($('#komunikat'), t);
 }
@@ -251,9 +251,24 @@ const przewoznik = (l) => {
   return html`<p class="linia"><span aria-hidden="true">✈️</span> <span>Przewoźnik:</span> <b>${l.linia}</b>${nr ? html` <small>${nr}</small>` : ''}</p>`;
 };
 const strona = (u, opis) => (bezp(u) ? html`<a class="oferta" href="${u}" target="_blank" rel="noopener">${opis}: ${new URL(u).hostname.replace('www.', '')} ↗</a>` : '');
+// Ceny spoza Ryanaira są zapamiętane (do 7 dni), więc zawsze piszemy „ok.” i odsyłamy do przewoźnika, nie do pośrednika.
+const orientacyjna = (l) => l.zrodlo === 'Aviasales' || Boolean(l.laczony);
+const cenaTxt = (l) => `${orientacyjna(l) ? 'ok. ' : ''}${zl(l.cena)}`;
+const podCena = (l) => (orientacyjna(l) ? html`<small class="spr">sprawdź aktualną cenę, u przewoźnika zwykle drożej${l.zDnia ? ` (ta jest z ${D.krotko(l.zDnia)})` : ''}</small>` : '');
+const uWizz = (z, d, od, doDnia) => `https://www.wizzair.com/pl-pl/booking/select-flight/${z}/${d}/${od}/${doDnia ?? 'null'}/1/0/0/null`;
+const uGoogle = (z, d, od, doDnia) => `https://www.google.com/travel/flights?hl=pl&curr=PLN&q=${encodeURIComponent(doDnia ? `flights from ${z} to ${d} on ${od} through ${doDnia}` : `one way flights from ${z} to ${d} on ${od}`)}`;
+// Linie, których strony nie da się otworzyć od razu z trasą i datami: prowadzimy na stronę główną.
+const STRONY = { LOT: 'lot.com/pl/pl', KLM: 'klm.pl', Lufthansa: 'lufthansa.com/pl/pl', 'Air France': 'airfrance.pl', easyJet: 'easyjet.com/pl', Norwegian: 'norwegian.com/pl', SAS: 'flysas.com/pl-pl', Austrian: 'austrian.com/pl/pl', SWISS: 'swiss.com/pl/pl', TAP: 'flytap.com/pl-pl', 'British Airways': 'britishairways.com', Eurowings: 'eurowings.com', Vueling: 'vueling.com', Aegean: 'aegeanair.com', Finnair: 'finnair.com/pl-pl', 'Brussels Airlines': 'brusselsairlines.com', airBaltic: 'airbaltic.com', 'Air Arabia': 'airarabia.com', 'Air Dolomiti': 'airdolomiti.eu', 'Aer Lingus': 'aerlingus.com', Iberia: 'iberia.com', 'Air Serbia': 'airserbia.com', TAROM: 'tarom.ro', 'Bulgaria Air': 'air.bg', 'Croatia Airlines': 'croatiaairlines.com', 'KM Malta Airlines': 'kmmaltairlines.com', Luxair: 'luxair.lu', SunExpress: 'sunexpress.com', AJet: 'ajet.com', 'Enter Air': 'enterair.pl', Pegasus: 'flypgs.com', 'Turkish Airlines': 'turkishairlines.com', 'ITA Airways': 'ita-airways.com', Transavia: 'transavia.com' };
+/** Gdzie kupić: zawsze przewoźnik. Nieznana linia: porównywarka Google Flights, nigdy pośrednik. */
+const uPrzewoznika = (linia, link, z, d, od, doDnia) => (linia === 'Ryanair' && link?.startsWith('https://www.ryanair.com/') ? link
+  : linia === 'Wizz Air' ? uWizz(z, d, od, doDnia) : !link ? null : STRONY[linia] ? `https://www.${STRONY[linia]}` : uGoogle(z, d, od, doDnia));
+const linkCaly = (l) => uPrzewoznika(l.linia, l.link, l.z, l.do, l.tam.wylot.slice(0, 10), l.powrot.wylot.slice(0, 10));
+const linkTam = (l) => uPrzewoznika(l.tam.linia, l.tam.link, l.z, l.do, l.tam.wylot.slice(0, 10));
+const linkPowrot = (l) => uPrzewoznika(l.powrot.linia, l.powrot.link, l.do, l.z, l.powrot.wylot.slice(0, 10));
+const odcinekTxt = (n, o) => `${n} ${o.linia === 'Ryanair' ? '' : 'ok. '}${zl(o.cena)}`;
 // Tam i powrót różnymi liniami to dwa bilety, więc i dwa linki.
-const linkOferty = (l) => (l.laczony ? html`<div class="rzad">${strona(l.tam.link, `Tam ${zl(l.tam.cena)}`)}${strona(l.powrot.link, `Powrót ${zl(l.powrot.cena)}`)}</div>` : strona(l.link, 'Strona oferty'));
-const kup = (l) => [l.laczony ? [l.tam.link, 'Kup lot tam'] : [l.link, l.zrodlo === 'Aviasales' ? 'Zobacz ofertę' : 'Kup u przewoźnika'], l.laczony && [l.powrot.link, 'Kup powrót']]
+const linkOferty = (l) => (l.laczony ? html`<div class="rzad">${strona(linkTam(l), odcinekTxt('Tam', l.tam))}${strona(linkPowrot(l), odcinekTxt('Powrót', l.powrot))}</div>` : strona(linkCaly(l), orientacyjna(l) ? 'Aktualna cena' : 'Strona oferty'));
+const kup = (l) => [l.laczony ? [linkTam(l), `Lot tam: ${l.tam.linia}`] : [linkCaly(l), !orientacyjna(l) ? 'Kup u przewoźnika' : l.linia === 'Wizz Air' ? 'Sprawdź cenę w Wizz Air' : STRONY[l.linia] ? `Sprawdź cenę: ${l.linia}` : 'Sprawdź aktualną cenę'], l.laczony && [linkPowrot(l), `Powrót: ${l.powrot.linia}`]]
   .filter((x) => x && bezp(x[0])).map(([u, t]) => html`<a class="glowny" href="${u}" target="_blank" rel="noopener">${t}</a>`);
 function bilet(l) {
   const m = l.miejsce, u = ulubione.has(l.do), pg = znanaPogoda(l);
@@ -267,7 +282,7 @@ function bilet(l) {
       <div class="pogoda" data-id="${l.id}">${pg ? opisPogody(pg) : html`<small>Sprawdzam pogodę…</small>`}</div>
       ${linkOferty(l)}
     </div>
-    <div class="odcinek"><div><span class="cena">${zl(l.cena)}</span><small>w obie strony, za osobę${l.zDnia ? `, cena z ${D.krotko(l.zDnia)}` : ''}${l.inne?.length ? `, +${l.inne.length} z innych lotnisk` : ''}</small></div><button type="button" class="drugi" data-szcz="${l.id}">Zobacz</button></div>
+    <div class="odcinek"><div><span class="cena">${cenaTxt(l)}</span><small>w obie strony, za osobę${l.inne?.length ? `, +${l.inne.length} z innych lotnisk` : ''}</small>${podCena(l)}</div><button type="button" class="drugi" data-szcz="${l.id}">Zobacz</button></div>
   </article>`;
 }
 $('#kraje').addEventListener('click', (e) => {
@@ -294,11 +309,9 @@ const mapa = (m) => html`<iframe class="mapa" title="Mapa: ${m.miasto}" src="htt
   <p><a href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lon}" target="_blank" rel="noopener">Otwórz w Mapach Google</a></p>`;
 const bezKresek = (d) => d.slice(2).replaceAll('-', '');
 const porownaj = (l) => [
-  ['Wizz Air', `https://www.wizzair.com/pl-pl/booking/select-flight/${l.z}/${l.do}/${l.od}/${l.doDnia}/1/0/0/null`],
-  ['Kiwi', `https://www.kiwi.com/deep?from=${l.z}&to=${l.do}&departure=${l.od}&return=${l.doDnia}`],
+  ['Wizz Air', uWizz(l.z, l.do, l.od, l.doDnia)],
   ['Skyscanner', `https://www.skyscanner.pl/transport/loty/${l.z.toLowerCase()}/${l.do.toLowerCase()}/${bezKresek(l.od)}/${bezKresek(l.doDnia)}/`],
   ['Google Flights', `https://www.google.com/travel/flights?hl=pl&curr=PLN&q=${encodeURIComponent(`flights from ${l.z} to ${l.do} on ${l.od} through ${l.doDnia}`)}`],
-  ['eSky', 'https://www.esky.pl/'],
 ];
 const chipy = (l) => porownaj(l).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`);
 
@@ -309,7 +322,7 @@ function inneLinie() {
     <div class="pola"><label>Skąd<select name="z">${WYLOTY.map(([k, n]) => html`<option value="${k}">${n}</option>`)}</select></label>
       <label>Dokąd<select name="do">${cele.map((m) => html`<option value="${m.iata}">${m.miasto} (${m.iata})</option>`)}</select></label>
       <label>Wylot<input type="date" name="od" min="${D.dzis()}" value="${D.dodaj(od, 14) <= szukane.do ? D.dodaj(od, 14) : od}"></label><label>Powrót<input type="date" name="doDnia"></label></div>
-    <div class="rzad" id="il-linki"></div><p>Jeśli linia nie lata na tej trasie lub w tym dniu, jej strona to pokaże. W eSky trasę wpisz ręcznie.</p></div>`);
+    <div class="rzad" id="il-linki"></div><p>Jeśli linia nie lata na tej trasie lub w tym dniu, jej strona to pokaże.</p></div>`);
   const pole = (n) => $(`[name="${n}"]`, t);
   pole('z').value = szukane.z[0]; pole('doDnia').value = D.dodaj(pole('od').value, szukane.min);
   const odswiez = () => {
@@ -328,17 +341,17 @@ function rysujSzczegoly(l) {
   const q = encodeURIComponent, nm = D.MIES[+l.od.slice(5, 7) - 1], rok = l.od.slice(0, 4);
   const t = otworz(html`<div class="duza" style="--k:${kolor(l)}"><span class="em" aria-hidden="true">${m.emoji}</span><div><h2>${m.miasto}</h2><p>${flaga(l.kraj)}${kraj(l.kraj)}</p></div></div>
   <div class="wn">
-    <div class="naglowek"><div><span class="cena">${zl(l.cena)}</span> <small>w obie strony, za osobę${l.zDnia ? `, cena z ${D.krotko(l.zDnia)}` : ''}</small></div>
+    <div class="naglowek"><div><span class="cena">${cenaTxt(l)}</span> <small>w obie strony, za osobę</small>${podCena(l)}</div>
       <div class="rzad">${kup(l)}<button type="button" class="drugi" data-sledz>🔔 Śledź cenę</button></div></div>
     <section><h3>Lot</h3>${przewoznik(l)}<div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${nazwaLot(l.z)} → ${l.do}</span>${logo(l, l.tam)}<span>${D.godz(l.tam.wylot)}${l.tam.przylot ? `–${D.godz(l.tam.przylot)}` : ''}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${nazwaLot(l.z)}</span>${logo(l, l.powrot)}<span>${D.godz(l.powrot.wylot)}${l.powrot.przylot ? `–${D.godz(l.powrot.przylot)}` : ''}</span></div>
-      <div class="fakty"><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div>${l.laczony ? html`<p>To dwa osobne bilety u dwóch przewoźników. Kup oba tego samego dnia, bo zmiana jednego nie przesuwa drugiego.</p>` : ''}${linkOferty(l)}</section>
-    ${inne.length ? html`<section><h3>Do tego miasta także</h3><div class="rzad">${inne.map((x) => html`<button type="button" class="chip" data-inny="${x.id}">${nazwaLot(x.z)} → ${x.do}, ${D.krotko(x.od)}, ${x.linia} <b>${zl(x.cena)}</b></button>`)}</div></section>` : ''}
+      <div class="fakty"><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div>${[l.linia, l.tam.linia, l.powrot.linia].some((x) => STRONY[x]) ? html`<p>Link prowadzi na stronę główną linii, więc trasę i daty wpisz tam ręcznie.</p>` : ''}${l.laczony ? html`<p>To dwa osobne bilety u dwóch przewoźników. Kup oba tego samego dnia, bo zmiana jednego nie przesuwa drugiego.</p>` : ''}${linkOferty(l)}</section>
+    ${inne.length ? html`<section><h3>Do tego miasta także</h3><div class="rzad">${inne.map((x) => html`<button type="button" class="chip" data-inny="${x.id}">${nazwaLot(x.z)} → ${x.do}, ${D.krotko(x.od)}, ${x.linia} <b>${cenaTxt(x)}</b></button>`)}</div></section>` : ''}
     <section class="gdzie"><div><h3>Z lotniska do centrum</h3><div class="dojazd">${dojazd(m)}</div>${m.czym ? html`<p>Komunikacją: ${m.czym}.</p>` : ''}
       <p><a href="https://www.google.com/maps/dir/?api=1&origin=${q(`${l.do} airport`)}&destination=${m.lat},${m.lon}&travelmode=transit" target="_blank" rel="noopener">Sprawdź trasę w Mapach Google</a></p></div>
       <div id="s-mapa"><button type="button" class="kafel" data-mapa><span aria-hidden="true">🗺️</span>Pokaż mapę: ${m.miasto}</button></div></section>
     <section><h3>Pogoda</h3><div id="s-pogoda"><p>Sprawdzam…</p></div></section>
     ${l.linia === 'Ryanair' || l.zrodlo === 'Przykład' ? html`<section><h3>Inne tanie terminy, ${l.linia}</h3><div id="s-terminy"><p>Szukam…</p></div></section>` : ''}
-    <section><h3>Porównaj ceny gdzie indziej</h3><div class="rzad">${chipy(l)}</div><p>Wizz Air, Kiwi, Skyscanner i Google otwierają się z wpisaną trasą i datami, także z przesiadkami. W eSky wpisz je ręcznie.</p></section>
+    <section><h3>Porównaj ceny gdzie indziej</h3><div class="rzad">${chipy(l)}</div><p>Linki otwierają się z wpisaną trasą i datami. Skyscanner i Google Flights tylko porównują ceny. Bilet kupuj na stronie linii, a nie u pośrednika z ich listy.</p></section>
     <section><h3>Tam jedną linią, powrót inną</h3><div class="rzad">${[['Tylko tam', l.z, l.do, l.od], ['Tylko powrót', l.do, l.z, l.doDnia]].map(([n, a, b, d]) => html`<a class="chip" href="https://www.google.com/travel/flights?hl=pl&curr=PLN&q=${q(`one way flights from ${a} to ${b} on ${d}`)}" target="_blank" rel="noopener">${n}: ${a} → ${b}, ${D.krotko(d)}</a>`)}</div><p>Google Flights pokaże loty wszystkich linii w jedną stronę. Dwa bilety u różnych przewoźników bywają tańsze.</p></section>
     <section><h3>Co zobaczyć</h3>${m.atrakcje.length ? html`<ul class="lis">${m.atrakcje.map((a) => html`<li><a href="https://www.google.com/search?q=${q(`${a} ${m.miasto}`)}" target="_blank" rel="noopener">${a}</a></li>`)}</ul>` : ''}<div id="s-atr"></div></section>
     <section><h3>Imprezy i wydarzenia</h3>${imp.length ? html`<ul class="lis">${imp.map((i) => html`<li>${i.nazwa}</li>`)}</ul><p>To imprezy, które zwykle odbywają się w miesiącu Twojego wyjazdu. Dokładną datę sprawdź przed zakupem.</p>` : html`<p>Nie mam w bazie dużej imprezy w tym terminie.</p>`}
@@ -395,7 +408,7 @@ function rysujAlerty() {
   const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !DEMO;
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   const t = otworz(html`<div class="wn"><h2>Moje oferty</h2>
-    <section><h3>Powiadomienia</h3><div class="stos">${konto.powiadomienia.length ? konto.powiadomienia.map((x) => html`<div class="wpis ${x.przeczytane ? '' : 'nowe'}"><div><b>${x.tresc.tytul}</b><p>${x.tresc.tekst}</p></div>${bezp(x.tresc.link) ? html`<a class="drugi" href="${x.tresc.link}" target="_blank" rel="noopener">Zobacz</a>` : ''}</div>`) : html`<p>Jeszcze nic nie potaniało. Tu pojawią się okazje.</p>`}</div></section>
+    <section><h3>Powiadomienia</h3><div class="stos">${konto.powiadomienia.length ? konto.powiadomienia.map((x) => html`<div class="wpis ${x.przeczytane ? '' : 'nowe'}"><div><b>${x.tresc.tytul}</b><p>${x.tresc.tekst}</p></div>${bezp(x.tresc.link) ? html`<a class="drugi" href="${(x.tresc.lot && (x.tresc.lot.laczony ? linkTam(x.tresc.lot) : linkCaly(x.tresc.lot))) || x.tresc.link}" target="_blank" rel="noopener">Zobacz</a>` : ''}</div>`) : html`<p>Jeszcze nic nie potaniało. Tu pojawią się okazje.</p>`}</div></section>
     <section><h3>Śledzone</h3><div class="stos">${konto.alerty.length ? konto.alerty.map((a) => html`<div class="wpis"><div><b>${a.opis}</b><p>${a.aktywny ? (a.cena_max ? `Czekam na ${zl(a.cena_max)}` : 'Czekam na spadek o 10%') : 'Termin minął'}${a.ostatnia_cena ? `, ostatnio ${zl(a.ostatnia_cena)}` : ''}</p></div><button type="button" class="drugi" data-usun="${a.id}" aria-label="Przestań śledzić: ${a.opis}">Usuń</button></div>`) : html`<p>Wyszukaj loty i kliknij „Śledź”, a będę pilnować ceny.</p>`}</div></section>
     <section><h3>Gdzie dawać znać</h3>
       <label class="przelacznik"><input type="checkbox" checked disabled><i></i>W aplikacji (zawsze)</label><br>
