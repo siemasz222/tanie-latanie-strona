@@ -98,21 +98,22 @@ async function policzPogode(l) {
   return v;
 }
 
-// ---------- Atrakcje: polska Wikipedia, najczęściej czytane hasła w okolicy ----------
-const NUDNE = /stacj|przystan|dzielnic|gmin|lotnisk|port lotniczy|klub|uczeln|uniwersyt|szpital|ambasad|konsulat|dworzec|metro|zamach|katastrof|diecez|prowincj|przedsiębior|bank|mistrzostw|igrzysk|miasto|miejscowoś|wojn|traktat|bitwa|wypad|zawod|turniej|festiwal piosenki|konkurs/i;
+// ---------- Atrakcje: polska Wikipedia, hasła w okolicy, do których prowadzi najwięcej linków ----------
+const CIEKAWE = /bazylik|katedr|muze|zamek|zamk|pałac|\bplac\b|\bmost|twierdz|\bfort|mury|amfiteatr|koloseum|kaplic|ogr[oó]d|\bpark\b|parku|plaż|wież|kości[oó]ł|świątyn|akwarium|\btarg\b|fontann|teatr|\boper|wzg[oó]r|\błuk\b|termy|ratusz|galeri|klasztor|meczet|synagog|alcazab|rynek|jaskini|latarni|budowla/i;
+const NUDNE = /stacj|dworzec|dzielnic|gmin|lotnisk|klub|uczeln|uniwersyt|szpital|ambasad|diecez|prowincj|przedsiębior|bitwa|zawod|turniej|konkurs|zakon |partia|akademi|zamach/i;
 export async function atrakcje(m) {
   if (DEMO) return [];
   const q = new URLSearchParams({
-    action: 'query', format: 'json', origin: '*', generator: 'geosearch', ggscoord: `${m.lat}|${m.lon}`, ggsradius: '6000', ggslimit: '100',
-    prop: 'pageimages|pageviews|description|info', inprop: 'url', piprop: 'thumbnail', pithumbsize: '320', pilimit: '50', pvipdays: '30',
+    action: 'query', format: 'json', origin: '*', generator: 'search', gsrlimit: '50', gsrsort: 'incoming_links_desc',
+    gsrsearch: `nearcoord:10km,${m.lat},${m.lon} muzeum OR zamek OR katedra OR bazylika OR pałac OR park OR plaża OR most OR twierdza OR amfiteatr`,
+    prop: 'pageimages|description|info', inprop: 'url', piprop: 'thumbnail', pithumbsize: '320', pilimit: '50',
   });
   const r = await fetch(`https://pl.wikipedia.org/w/api.php?${q}`, { signal: AbortSignal.timeout(12000) });
   if (!r.ok) throw new Error('wiki');
   const j = await r.json();
-  return Object.values(j.query?.pages ?? {})
-    .map((s) => ({ nazwa: s.title, opis: s.description ?? '', foto: s.thumbnail?.source, link: s.fullurl, wizyty: Object.values(s.pageviews ?? {}).reduce((a, b) => a + (b ?? 0), 0) }))
-    .filter((s) => s.foto && !NUDNE.test(`${s.nazwa} ${s.opis}`) && s.nazwa !== m.miasto)
-    .sort((a, b) => b.wizyty - a.wizyty).slice(0, 8);
+  return Object.values(j.query?.pages ?? {}).sort((a, b) => a.index - b.index)
+    .map((s) => ({ nazwa: s.title, opis: s.description ?? '', foto: s.thumbnail?.source, link: s.fullurl }))
+    .filter((s) => s.foto && CIEKAWE.test(`${s.nazwa} ${s.opis}`) && !NUDNE.test(`${s.nazwa} ${s.opis}`)).slice(0, 8);
 }
 
 // ---------- Wersja pokazowa: zmyślone, ale powtarzalne dane, zawsze oznaczone w widoku ----------
