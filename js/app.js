@@ -23,13 +23,16 @@ const zl = (n) => `${n.toLocaleString('pl-PL')} zł`;
 const ofert = (n) => (n === 1 ? '1 kierunek' : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? `${n} kierunki` : `${n} kierunków`);
 
 // ---------- Stan ----------
-const domyslne = { z: ['WAW', 'WMI', 'KRK', 'KTW'], od: D.dodaj(D.dzis(), 14), do: D.dodaj(D.dzis(), 60), min: 2, max: 4, przesiadki: false, weekend: false };
+const domyslne = { z: ['WAW', 'WMI', 'KRK', 'KTW'], od: D.dodaj(D.dzis(), 14), do: D.dodaj(D.dzis(), 60), min: 2, max: 4, przesiadki: false, weekend: false, ruchome: false };
+const RUCHOME = 91; // „3 najbliższe miesiące” liczone zawsze od dziś
 const adres = new URLSearchParams(location.search);
 const p = { ...domyslne, ...pamiec.czytaj('szukaj', {}) };
-if (adres.get('z')) Object.assign(p, { z: adres.get('z').split(','), od: adres.get('od'), do: adres.get('do'), min: +adres.get('min') || 2, max: +adres.get('max') || 4, przesiadki: adres.has('przesiadki'), weekend: adres.has('dni') });
+if (adres.get('z')) Object.assign(p, { z: adres.get('z').split(','), od: adres.get('od'), do: adres.get('do'), min: +adres.get('min') || 2, max: +adres.get('max') || 4, przesiadki: adres.has('przesiadki'), weekend: adres.has('dni'), ruchome: adres.has('ruchome') });
 p.z = p.z.filter((z) => WYLOTY.some((w) => w[0] === z));
 if (!/^\d{4}-\d\d-\d\d$/.test(p.od) || !/^\d{4}-\d\d-\d\d$/.test(p.do) || p.do < D.dzis()) Object.assign(p, { od: domyslne.od, do: domyslne.do });
 if (p.od < D.dzis()) p.od = D.dzis();
+function przesunOkres() { if (p.ruchome) { p.od = D.dzis(); p.do = D.dodaj(p.od, RUCHOME); } }
+przesunOkres();
 p.min = Math.min(21, Math.max(1, p.min)); p.max = Math.min(21, Math.max(p.min, p.max));
 
 let lotniska = null, loty = [], ile = 24, konto = { alerty: [], powiadomienia: [], push: false }, szukane = null, numer = 0;
@@ -39,7 +42,8 @@ const parametry = () => ({ z: p.z, od: p.od, do: p.do, min: p.min, max: p.max, p
 
 function rysujFormularz() {
   $('#w-lotniska').textContent = p.z.length === WYLOTY.length ? 'Cała Polska' : p.z.length ? p.z.map(nazwaLot).join(', ') : 'Wybierz lotniska';
-  $('#w-termin').textContent = `${D.krotko(p.od)} – ${D.krotko(p.do)}`;
+  $('#w-termin').textContent = `${p.ruchome ? 'Od dziś: ' : ''}${D.krotko(p.od)} – ${D.krotko(p.do)}`;
+  $('#ruchome').checked = p.ruchome;
   $('#w-min').textContent = p.min; $('#w-max').textContent = p.max;
   $('#przesiadki').checked = p.przesiadki; $('#weekend').checked = p.weekend;
   pamiec.zapisz('szukaj', p);
@@ -135,7 +139,7 @@ $('#p-termin').addEventListener('click', () => {
       } else b = d;
       rysuj(); ($(`[data-d="${d}"]`) ?? $('[data-ok]', okno))?.focus({ preventScroll: true });
     }));
-    $('[data-ok]', t).addEventListener('click', () => { p.od = a; p.do = b; rysujFormularz(); okno.close(); });
+    $('[data-ok]', t).addEventListener('click', () => { p.od = a; p.do = b; p.ruchome = false; rysujFormularz(); okno.close(); });
   };
   ekran(rysuj);
 });
@@ -145,16 +149,20 @@ document.querySelectorAll('[data-krok]').forEach((b) => b.addEventListener('clic
   if (p.max < p.min) p[k === 'min' ? 'max' : 'min'] = p[k];
   rysujFormularz();
 }));
+$('#ruchome').addEventListener('change', (e) => { p.ruchome = e.target.checked; przesunOkres(); rysujFormularz(); });
+// strona otwarta przez noc: po powrocie do niej zakres też jest aktualny
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && p.ruchome && p.od !== D.dzis()) { przesunOkres(); rysujFormularz(); } });
 $('#przesiadki').addEventListener('change', (e) => { p.przesiadki = e.target.checked; rysujFormularz(); });
 $('#weekend').addEventListener('change', (e) => { p.weekend = e.target.checked; rysujFormularz(); });
 
 // ---------- Szukanie ----------
 $('#formularz').addEventListener('submit', (e) => { e.preventDefault(); start(); });
 async function start() {
+  przesunOkres(); rysujFormularz();
   if (!p.z.length) { $('#p-lotniska').click(); return; }
   if (D.roznica(p.od, p.do) < p.min) { toast('Termin jest krótszy niż wyjazd. Wydłuż go w kalendarzu.'); return; }
-  const ja = ++numer; szukane = { ...parametry() };
-  const q = zapytanie(szukane); if (DEMO) q.set('demo', '1');
+  const ja = ++numer; szukane = { ...parametry(), ...(p.ruchome && { ruchome: RUCHOME }) };
+  const q = zapytanie(szukane); if (DEMO) q.set('demo', '1'); if (p.ruchome) q.set('ruchome', '1');
   history.replaceState(null, '', `?${q}`);
   const btn = $('.glowny[type=submit]'); btn.disabled = true;
   $('#pasek').hidden = true; $('#wiecej').hidden = true; wstaw($('#lista'), '');
@@ -166,7 +174,7 @@ async function start() {
     if (ja !== numer) return;
     const kraje = aktywneKraje();
     loty = w.loty.map((l) => wzbogac(l, lotniska)).filter((l) => l && kraje.has(l.kraj) && !(l.kraj === 'PL' && szukane.z.includes(l.do)));
-    ile = 24; f.kraje.clear();
+    ile = 24; f.kraje.clear(); $('#sort').value = 'cena'; // każde szukanie zaczyna od najtańszych
     komunikaty(w); rysuj(); $('#wyniki').scrollIntoView({ block: 'start' });
   } catch (e) {
     if (ja !== numer) return;
@@ -188,8 +196,8 @@ function komunikaty(w) {
 
 // ---------- Wyniki ----------
 wstaw($('#sort'), SORTOWANIA.map((s) => html`<option value="${s.id}">${s.nazwa}</option>`));
-$('#sort').value = pamiec.czytaj('sort', 'cena'); if (!$('#sort').value) $('#sort').value = 'cena';
-$('#sort').addEventListener('change', (e) => { pamiec.zapisz('sort', e.target.value); ile = 24; rysuj(); });
+$('#sort').value = 'cena';
+$('#sort').addEventListener('change', () => { ile = 24; rysuj(); });
 $('#budzet').addEventListener('change', (e) => { f.budzet = +e.target.value; ile = 24; rysuj(); });
 $('#dojazd').addEventListener('change', (e) => { f.dojazd = +e.target.value; ile = 24; rysuj(); });
 $('#ulubione').addEventListener('change', (e) => { f.ulubione = e.target.checked ? ulubione : null; ile = 24; rysuj(); });
@@ -230,6 +238,7 @@ const opisPogody = (x) => (x ? html`<span>${ikonaPogody(x)} ${x.max}° / ${x.min
 async function doczytaj(el) { const l = loty.find((x) => x.id === el.dataset.id); if (l) wstaw(el, opisPogody(await pogoda(l))); }
 const dojazd = (m) => (m.km == null ? html`<span>Brak danych o dojeździe</span>` : html`<span>🚗 ${D.czas(m.auto)}</span><span>🚌 ${D.czas(m.kom)}</span><span>📍 ${m.km} km do centrum</span>`);
 
+const linkOferty = (l) => (bezp(l.link) ? html`<a class="oferta" href="${l.link}" target="_blank" rel="noopener">Strona oferty: ${new URL(l.link).hostname.replace('www.', '')} ↗</a>` : '');
 function bilet(l) {
   const m = l.miejsce, u = ulubione.has(l.do), pg = znanaPogoda(l);
   return html`<article class="bilet" style="--k:${kolor(l)}">
@@ -240,6 +249,7 @@ function bilet(l) {
       <div class="fakty"><span>${D.dni(l.dni)}</span>${l.wPowietrzu ? html`<span>lot ok. ${D.czas(l.wPowietrzu)}</span>` : ''}<span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span><span>${l.linia}</span></div>
       <div class="zmapa"><div class="dojazd">${dojazd(m)}</div><button type="button" class="okragly mapka" data-mapa="${l.id}" aria-label="Pokaż na mapie: ${m.miasto}">🗺️</button></div>
       <div class="pogoda" data-id="${l.id}">${pg ? opisPogody(pg) : html`<small>Sprawdzam pogodę…</small>`}</div>
+      ${linkOferty(l)}
     </div>
     <div class="odcinek"><div><span class="cena">${zl(l.cena)}</span><small>w obie strony, za osobę${l.inne?.length ? `, +${l.inne.length} z innych lotnisk` : ''}</small></div><button type="button" class="drugi" data-szcz="${l.id}">Zobacz</button></div>
   </article>`;
@@ -284,10 +294,11 @@ function rysujSzczegoly(l) {
     <div class="naglowek"><div><span class="cena">${zl(l.cena)}</span> <small>w obie strony, za osobę</small></div>
       <div class="rzad">${bezp(l.link) ? html`<a class="glowny" href="${l.link}" target="_blank" rel="noopener">Kup u przewoźnika</a>` : ''}<button type="button" class="drugi" data-sledz>🔔 Śledź cenę</button></div></div>
     <section><h3>Lot</h3><div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${nazwaLot(l.z)} → ${l.do}</span><span>${D.godz(l.tam.wylot)}${l.tam.przylot ? `–${D.godz(l.tam.przylot)}` : ''}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${nazwaLot(l.z)}</span><span>${D.godz(l.powrot.wylot)}${l.powrot.przylot ? `–${D.godz(l.powrot.przylot)}` : ''}</span></div>
-      <div class="fakty"><span>${l.linia}</span><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div></section>
+      <div class="fakty"><span>${l.linia}</span><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div>${linkOferty(l)}</section>
     ${inne.length ? html`<section><h3>Do tego miasta także</h3><div class="rzad">${inne.map((x) => html`<button type="button" class="chip" data-inny="${x.id}">${nazwaLot(x.z)} → ${x.do}, ${D.krotko(x.od)} <b>${zl(x.cena)}</b></button>`)}</div></section>` : ''}
-    <section><div class="zmapa"><h3>Z lotniska do centrum</h3><button type="button" class="drugi" data-mapa aria-expanded="false">🗺️ Mapa</button></div><div id="s-mapa"></div><div class="dojazd">${dojazd(m)}</div>${m.czym ? html`<p>Komunikacją: ${m.czym}.</p>` : ''}
-      <p><a href="https://www.google.com/maps/dir/?api=1&origin=${q(`${l.do} airport`)}&destination=${m.lat},${m.lon}&travelmode=transit" target="_blank" rel="noopener">Sprawdź trasę w Mapach Google</a></p></section>
+    <section class="gdzie"><div><h3>Z lotniska do centrum</h3><div class="dojazd">${dojazd(m)}</div>${m.czym ? html`<p>Komunikacją: ${m.czym}.</p>` : ''}
+      <p><a href="https://www.google.com/maps/dir/?api=1&origin=${q(`${l.do} airport`)}&destination=${m.lat},${m.lon}&travelmode=transit" target="_blank" rel="noopener">Sprawdź trasę w Mapach Google</a></p></div>
+      <div id="s-mapa"><button type="button" class="kafel" data-mapa><span aria-hidden="true">🗺️</span>Pokaż mapę: ${m.miasto}</button></div></section>
     <section><h3>Pogoda</h3><div id="s-pogoda"><p>Sprawdzam…</p></div></section>
     ${l.linia === 'Ryanair' || l.zrodlo === 'Przykład' ? html`<section><h3>Inne tanie terminy</h3><div id="s-terminy"><p>Szukam…</p></div></section>` : ''}
     <section><h3>Porównaj ceny gdzie indziej</h3><div class="rzad">${porownaj(l).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div><p>Kiwi, Skyscanner i Google otwierają się z wpisaną trasą i datami, także z przesiadkami. W eSky wpisz je ręcznie.</p></section>
@@ -295,12 +306,9 @@ function rysujSzczegoly(l) {
     <section><h3>Imprezy i wydarzenia</h3>${imp.length ? html`<ul class="lis">${imp.map((i) => html`<li>${i.nazwa}</li>`)}</ul><p>To imprezy, które zwykle odbywają się w miesiącu Twojego wyjazdu. Dokładną datę sprawdź przed zakupem.</p>` : html`<p>Nie mam w bazie dużej imprezy w tym terminie.</p>`}
       <p><a href="https://www.google.com/search?q=${q(`wydarzenia koncerty ${m.miasto} ${nm} ${rok}`)}" target="_blank" rel="noopener">Poszukaj koncertów i wydarzeń: ${nm} ${rok}</a></p></section>
   </div>`);
-  $('[data-mapa]', t).addEventListener('click', (e) => {
-    const el = $('#s-mapa', t), otwarta = Boolean(el.firstChild);
-    wstaw(el, otwarta ? '' : mapa(m)); e.currentTarget.setAttribute('aria-expanded', !otwarta);
-  });
+  $('[data-mapa]', t).addEventListener('click', () => { wstaw($('#s-mapa', t), mapa(m)); $('iframe', t).focus(); });
   t.querySelectorAll('[data-inny]').forEach((b) => b.addEventListener('click', () => szczegoly(loty.find((x) => x.id === b.dataset.inny))));
-  $('[data-sledz]', t).addEventListener('click', () => oknoSledzenia({ ...parametry(), z: [l.z], od: szukane.od, do: szukane.do, min: szukane.min, max: szukane.max, cel: l.do }, `${nazwaLot(l.z)} → ${m.miasto}`, l.cena));
+  $('[data-sledz]', t).addEventListener('click', () => oknoSledzenia({ ...szukane, z: [l.z], cel: l.do }, `${nazwaLot(l.z)} → ${m.miasto}`, l.cena));
   pogoda(l).then((x) => { const el = $('#s-pogoda', t); if (el) wstaw(el, x?.dni ? html`<div class="dnip">${x.dni.map((d) => html`<div>${D.zDniem(d.data)}<em>${ikonaPogody({ max: d.max, chmury: d.chmury, deszcz: d.opad >= 1 ? 1 : 0 })}</em><b>${Math.round(d.max)}°</b> / ${Math.round(d.min)}°<br>☁️ ${Math.round(d.chmury)}%<br>☔ ${d.opad} mm</div>`)}</div>` : html`<div class="pogoda">${opisPogody(x)}</div>${x ? html`<p>Do wyjazdu jest ponad dwa tygodnie, więc to średnia z trzech ostatnich lat. Prognoza pojawi się bliżej wylotu.</p>` : ''}`); });
   const tt = $('#s-terminy', t);
   if (tt) terminy({ ...szukane, z: [l.z], cel: l.do }).then((w) => tt.isConnected && wstaw(tt, w.terminy.length ? html`<div class="terminy">${w.terminy.map((x) => { const s = html`<span>${D.zDniem(x.od)} – ${D.zDniem(x.do)}</span><b>${zl(x.cena)}</b>`; return bezp(x.link) ? html`<a class="termin" href="${x.link}" target="_blank" rel="noopener">${s}</a>` : html`<div class="termin">${s}</div>`; })}</div>` : html`<p>W tym okresie nie ma innych dat.</p>`)).catch((e) => tt.isConnected && wstaw(tt, html`<p>${e.message}</p>`));
@@ -325,11 +333,11 @@ $('#sledz').addEventListener('click', () => {
   const kraje = f.kraje.size ? [...f.kraje] : [...aktywneKraje()];
   const najt = przefiltruj(loty, { kraje: f.kraje }).reduce((a, l) => Math.min(a, l.cena), Infinity);
   const gdzie = f.kraje.size ? [...f.kraje].slice(0, 3).map(kraj).join(', ') + (f.kraje.size > 3 ? ' i inne' : '') : 'cała Europa';
-  oknoSledzenia({ ...szukane, kraje }, `${gdzie}, ${D.krotko(szukane.od)} – ${D.krotko(szukane.do)}`, Number.isFinite(najt) ? najt : null);
+  oknoSledzenia({ ...szukane, kraje }, `${gdzie}, ${szukane.ruchome ? '3 najbliższe miesiące' : `${D.krotko(szukane.od)} – ${D.krotko(szukane.do)}`}`, Number.isFinite(najt) ? najt : null);
 });
 const oknoSledzenia = (...a) => ekran(() => rysujSledzenie(...a));
 function rysujSledzenie(kryteria, opis, cena) {
-  const t = otworz(html`<form class="wn"><h2>Śledź cenę</h2><p><b>${opis}</b>${cena ? `, teraz od ${zl(cena)}` : ''}. Sprawdzam ceny co 4 godziny.</p>
+  const t = otworz(html`<form class="wn"><h2>Śledź cenę</h2><p><b>${opis}</b>${cena ? `, teraz od ${zl(cena)}` : ''}. Sprawdzam ceny co 4 godziny.${kryteria.ruchome ? ' Zakres dat codziennie przesuwa się sam.' : ''}</p>
     <label>Daj znać, gdy cena spadnie do (zł)<input type="number" id="cel-ceny" inputmode="numeric" min="1" max="99999" value="${cena ? Math.max(1, Math.floor(cena * 0.85 / 10) * 10) : ''}"></label>
     <p>Gdy zostawisz puste pole, powiadomię Cię o spadku o co najmniej 10%.</p><p class="blad" role="alert"></p>
     <button class="glowny">Włącz śledzenie</button></form>`);
@@ -388,4 +396,15 @@ okazje().then(({ okazje: o }) => {
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 odswiezKonto().then(() => { if (location.hash === '#alerty') panelAlertow(); });
 setInterval(() => document.visibilityState === 'visible' && odswiezKonto(), 600000);
+// Apka bywa otwarta całymi dniami (zwłaszcza zainstalowana), więc po powrocie do niej sprawdzamy, czy wyszła nowa wersja.
+const wersja = () => fetch('wersja.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((x) => x?.wersja).catch(() => null);
+const pierwsza = wersja();
+async function sprawdzWersje() {
+  if (document.visibilityState !== 'visible') return;
+  const a = await pierwsza, b = await wersja();
+  if (a && b && a !== b) $('#nowa').hidden = false;
+}
+$('#nowa').addEventListener('click', () => location.reload());
+document.addEventListener('visibilitychange', sprawdzWersje);
+setInterval(sprawdzWersje, 600000);
 if (adres.get('z') && p.z.length) start();
