@@ -238,6 +238,10 @@ const opisPogody = (x) => (x ? html`<span>${ikonaPogody(x)} ${x.max}° / ${x.min
 async function doczytaj(el) { const l = loty.find((x) => x.id === el.dataset.id); if (l) wstaw(el, opisPogody(await pogoda(l))); }
 const dojazd = (m) => (m.km == null ? html`<span>Brak danych o dojeździe</span>` : html`<span>🚗 ${D.czas(m.auto)}</span><span>🚌 ${D.czas(m.kom)}</span><span>📍 ${m.km} km do centrum</span>`);
 
+const przewoznik = (l) => {
+  const nr = [l.tam.nr, l.powrot.nr].filter((x) => /\d/.test(x ?? '')).join(', ');
+  return html`<p class="linia"><span aria-hidden="true">✈️</span> <span>Przewoźnik:</span> <b>${l.linia}</b>${nr ? html` <small>${nr}</small>` : ''}</p>`;
+};
 const linkOferty = (l) => (bezp(l.link) ? html`<a class="oferta" href="${l.link}" target="_blank" rel="noopener">Strona oferty: ${new URL(l.link).hostname.replace('www.', '')} ↗</a>` : '');
 function bilet(l) {
   const m = l.miejsce, u = ulubione.has(l.do), pg = znanaPogoda(l);
@@ -245,8 +249,9 @@ function bilet(l) {
     <div class="wstega"><span class="em" aria-hidden="true">${m.emoji}</span><div><h3>${m.miasto}</h3><p>${flaga(l.kraj)}${kraj(l.kraj)}</p></div>
       <button type="button" class="serce" data-ulub="${l.do}" aria-pressed="${u}" aria-label="Ulubione: ${m.miasto}">${u ? '♥' : '♡'}</button></div>
     <div class="srodek">
+      ${przewoznik(l)}
       <div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${l.z} → ${l.do}</span><span>${D.godz(l.tam.wylot)}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${l.z}</span><span>${D.godz(l.powrot.wylot)}</span></div>
-      <div class="fakty"><span>${D.dni(l.dni)}</span>${l.wPowietrzu ? html`<span>lot ok. ${D.czas(l.wPowietrzu)}</span>` : ''}<span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span><span>${l.linia}</span></div>
+      <div class="fakty"><span>${D.dni(l.dni)}</span>${l.wPowietrzu ? html`<span>lot ok. ${D.czas(l.wPowietrzu)}</span>` : ''}<span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span></div>
       <div class="zmapa"><div class="dojazd">${dojazd(m)}</div><button type="button" class="okragly mapka" data-mapa="${l.id}" aria-label="Pokaż na mapie: ${m.miasto}">🗺️</button></div>
       <div class="pogoda" data-id="${l.id}">${pg ? opisPogody(pg) : html`<small>Sprawdzam pogodę…</small>`}</div>
       ${linkOferty(l)}
@@ -293,14 +298,14 @@ function rysujSzczegoly(l) {
   <div class="wn">
     <div class="naglowek"><div><span class="cena">${zl(l.cena)}</span> <small>w obie strony, za osobę</small></div>
       <div class="rzad">${bezp(l.link) ? html`<a class="glowny" href="${l.link}" target="_blank" rel="noopener">Kup u przewoźnika</a>` : ''}<button type="button" class="drugi" data-sledz>🔔 Śledź cenę</button></div></div>
-    <section><h3>Lot</h3><div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${nazwaLot(l.z)} → ${l.do}</span><span>${D.godz(l.tam.wylot)}${l.tam.przylot ? `–${D.godz(l.tam.przylot)}` : ''}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${nazwaLot(l.z)}</span><span>${D.godz(l.powrot.wylot)}${l.powrot.przylot ? `–${D.godz(l.powrot.przylot)}` : ''}</span></div>
-      <div class="fakty"><span>${l.linia}</span><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div>${linkOferty(l)}</section>
-    ${inne.length ? html`<section><h3>Do tego miasta także</h3><div class="rzad">${inne.map((x) => html`<button type="button" class="chip" data-inny="${x.id}">${nazwaLot(x.z)} → ${x.do}, ${D.krotko(x.od)} <b>${zl(x.cena)}</b></button>`)}</div></section>` : ''}
+    <section><h3>Lot</h3>${przewoznik(l)}<div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${nazwaLot(l.z)} → ${l.do}</span><span>${D.godz(l.tam.wylot)}${l.tam.przylot ? `–${D.godz(l.tam.przylot)}` : ''}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${nazwaLot(l.z)}</span><span>${D.godz(l.powrot.wylot)}${l.powrot.przylot ? `–${D.godz(l.powrot.przylot)}` : ''}</span></div>
+      <div class="fakty"><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div>${linkOferty(l)}</section>
+    ${inne.length ? html`<section><h3>Do tego miasta także</h3><div class="rzad">${inne.map((x) => html`<button type="button" class="chip" data-inny="${x.id}">${nazwaLot(x.z)} → ${x.do}, ${D.krotko(x.od)}, ${x.linia} <b>${zl(x.cena)}</b></button>`)}</div></section>` : ''}
     <section class="gdzie"><div><h3>Z lotniska do centrum</h3><div class="dojazd">${dojazd(m)}</div>${m.czym ? html`<p>Komunikacją: ${m.czym}.</p>` : ''}
       <p><a href="https://www.google.com/maps/dir/?api=1&origin=${q(`${l.do} airport`)}&destination=${m.lat},${m.lon}&travelmode=transit" target="_blank" rel="noopener">Sprawdź trasę w Mapach Google</a></p></div>
       <div id="s-mapa"><button type="button" class="kafel" data-mapa><span aria-hidden="true">🗺️</span>Pokaż mapę: ${m.miasto}</button></div></section>
     <section><h3>Pogoda</h3><div id="s-pogoda"><p>Sprawdzam…</p></div></section>
-    ${l.linia === 'Ryanair' || l.zrodlo === 'Przykład' ? html`<section><h3>Inne tanie terminy</h3><div id="s-terminy"><p>Szukam…</p></div></section>` : ''}
+    ${l.linia === 'Ryanair' || l.zrodlo === 'Przykład' ? html`<section><h3>Inne tanie terminy, ${l.linia}</h3><div id="s-terminy"><p>Szukam…</p></div></section>` : ''}
     <section><h3>Porównaj ceny gdzie indziej</h3><div class="rzad">${porownaj(l).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div><p>Kiwi, Skyscanner i Google otwierają się z wpisaną trasą i datami, także z przesiadkami. W eSky wpisz je ręcznie.</p></section>
     <section><h3>Co zobaczyć</h3>${m.atrakcje.length ? html`<ul class="lis">${m.atrakcje.map((a) => html`<li><a href="https://www.google.com/search?q=${q(`${a} ${m.miasto}`)}" target="_blank" rel="noopener">${a}</a></li>`)}</ul>` : ''}<div id="s-atr"></div></section>
     <section><h3>Imprezy i wydarzenia</h3>${imp.length ? html`<ul class="lis">${imp.map((i) => html`<li>${i.nazwa}</li>`)}</ul><p>To imprezy, które zwykle odbywają się w miesiącu Twojego wyjazdu. Dokładną datę sprawdź przed zakupem.</p>` : html`<p>Nie mam w bazie dużej imprezy w tym terminie.</p>`}
