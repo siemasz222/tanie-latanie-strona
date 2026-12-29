@@ -70,29 +70,48 @@ $('#p-lotniska').addEventListener('click', () => {
 });
 
 // ---------- Kalendarz ----------
+const MAX_OKNO = 120;
 $('#p-termin').addEventListener('click', () => {
-  let a = p.od, b = p.do, widok = p.od.slice(0, 7);
+  let a = p.od, b = p.do, widok = p.od.slice(0, 7), tryb = 'od', uwaga = '';
   const dzis = D.dzis(), kon = D.dodaj(dzis, 330);
+  const najdalej = () => { const m = D.dodaj(a, MAX_OKNO); return m < kon ? m : kon; };
+  const najblizej = () => D.dodaj(a, p.min);
+  if (b > najdalej()) b = najdalej();
+  if (b < najblizej()) b = null;
   const nast = (m, n) => { const t = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)); return t.toISOString().slice(0, 7); };
   const miesiac = (m) => {
     const start = D.dzienTyg(`${m}-01`), pusto = (start + 6) % 7, n = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
     return html`<div><h3>${D.MIES[+m.slice(5) - 1]} ${m.slice(0, 4)}</h3><div class="kal">${['pn.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.', 'nd.'].map((x) => html`<span>${x}</span>`)}${Array.from({ length: pusto }, () => html`<i></i>`)}${Array.from({ length: n }, (_, i) => {
-      const d = `${m}-${String(i + 1).padStart(2, '0')}`, kr = d === a || d === b;
-      return html`<button type="button" data-d="${d}" class="${kr ? 'kraniec' : b && d > a && d < b ? 'wsrod' : ''}" aria-pressed="${kr}" aria-label="${D.zDniem(d)}" ${d < dzis || d > kon ? new Surowe('disabled') : ''}>${i + 1}</button>`;
+      const d = `${m}-${String(i + 1).padStart(2, '0')}`, kr = d === a || d === b, doMax = najdalej();
+      const klasa = [kr ? 'kraniec' : b && d > a && d < b ? 'wsrod' : tryb === 'do' && d >= najblizej() && d <= doMax ? 'mozna' : '', tryb === 'do' && d > doMax ? 'poza' : '', tryb === 'do' && d === doMax ? 'ostatni' : ''].join(' ');
+      const wyl = d < dzis || d > kon || (tryb === 'do' && d > a && d < najblizej());
+      return html`<button type="button" data-d="${d}" class="${klasa}" aria-pressed="${kr}" aria-label="${D.zDniem(d)}${tryb === 'do' && d === doMax ? ', najdalszy możliwy dzień' : ''}" ${wyl ? new Surowe('disabled') : ''}>${i + 1}</button>`;
     })}</div></div>`;
   };
   const rysuj = () => {
-    const n = b ? D.roznica(a, b) : 0, zle = b && (n < p.min ? `Termin musi mieć co najmniej ${D.dni(p.min)}.` : n > 120 ? 'Termin może mieć najwyżej 120 dni.' : '');
-    const t = otworz(html`<div class="wn"><h2>Kiedy możesz lecieć?</h2><p>${b ? `Szukam wyjazdów między ${D.krotko(a)} a ${D.krotko(b)}.` : `Od ${D.krotko(a)}. Teraz wybierz ostatni możliwy dzień powrotu.`}</p>
-      <div class="kalnav"><button type="button" data-m="-1" aria-label="Wcześniej" ${widok <= dzis.slice(0, 7) ? new Surowe('disabled') : ''}>←</button><button type="button" data-m="1" aria-label="Później">→</button></div>
+    const y = okno.open ? okno.scrollTop : 0, dl = najdalej();
+    const t = otworz(html`<div class="wn"><h2>Kiedy możesz lecieć?</h2>
+      <div class="konce" role="group" aria-label="Którą datę ustawiasz"><button type="button" data-tryb="od" aria-pressed="${tryb === 'od'}"><span class="etykieta">Wylot najwcześniej</span><b>${D.zDniem(a)}</b></button><button type="button" data-tryb="do" aria-pressed="${tryb === 'do'}"><span class="etykieta">Powrót najpóźniej</span><b>${b ? D.zDniem(b) : 'wybierz dzień'}</b></button></div>
+      <div role="status">${uwaga ? html`<p class="uwaga-kal">${uwaga}</p>` : html`<p>${tryb === 'od' ? 'Kliknij pierwszy dzień, w którym możesz wylecieć.' : `Kliknij ostatni dzień powrotu. Żółte pole pokazuje możliwe daty, najdalej ${D.krotko(dl)}.`}</p>`}</div>
+      ${tryb === 'do' && b !== dl ? html`<div><button type="button" class="drugi" data-max>Weź najdalszą datę: ${D.krotko(dl)}</button></div>` : ''}
+      <div class="kalnav"><button type="button" data-m="-1" aria-label="Wcześniej" ${widok <= dzis.slice(0, 7) ? new Surowe('disabled') : ''}>←</button><button type="button" data-m="1" aria-label="Później" ${nast(widok, 1) >= kon.slice(0, 7) ? new Surowe('disabled') : ''}>→</button></div>
       <div class="miesiace">${miesiac(widok)}${miesiac(nast(widok, 1))}</div>
-      ${zle ? html`<p class="blad">${zle}</p>` : ''}
-      <button type="button" class="glowny" data-ok ${!b || zle ? new Surowe('disabled') : ''}>Wybierz ten termin</button></div>`);
-    t.querySelectorAll('[data-m]').forEach((x) => x.addEventListener('click', () => { widok = nast(widok, +x.dataset.m); rysuj(); $(`[data-m="${x.dataset.m}"]`)?.focus(); }));
+      <button type="button" class="glowny" data-ok ${b ? '' : new Surowe('disabled')}>Wybierz ten termin</button></div>`);
+    okno.scrollTop = y;
+    const pokaz = (d) => { const m = d.slice(0, 7); if (m < widok || m > nast(widok, 1)) widok = m === dzis.slice(0, 7) ? m : nast(m, -1); };
+    t.querySelectorAll('[data-m]').forEach((x) => x.addEventListener('click', () => { widok = nast(widok, +x.dataset.m); rysuj(); $(`[data-m="${x.dataset.m}"]`)?.focus({ preventScroll: true }); }));
+    t.querySelectorAll('[data-tryb]').forEach((x) => x.addEventListener('click', () => { tryb = x.dataset.tryb; uwaga = ''; pokaz(tryb === 'od' ? a : b ?? a); rysuj(); $(`[data-tryb="${tryb}"]`)?.focus({ preventScroll: true }); }));
+    $('[data-max]', t)?.addEventListener('click', () => { b = najdalej(); uwaga = ''; pokaz(b); rysuj(); $('[data-ok]', okno)?.focus({ preventScroll: true }); });
     t.querySelectorAll('[data-d]').forEach((x) => x.addEventListener('click', () => {
-      const d = x.dataset.d, y = okno.scrollTop;
-      if (b || d <= a) { a = d; b = null; } else b = d;
-      rysuj(); okno.scrollTop = y; $(`[data-d="${d}"]`)?.focus({ preventScroll: true });
+      const d = x.dataset.d; uwaga = '';
+      if (tryb === 'od' || d <= a) { // nowy początek; koniec zostaje, jeśli nadal pasuje
+        a = d; tryb = 'do';
+        if (b && b > najdalej()) { b = najdalej(); uwaga = `Termin może mieć najwyżej ${MAX_OKNO} dni, więc powrót przesunąłem na ${D.krotko(b)}. Możesz wybrać wcześniejszy.`; }
+        if (b && b < najblizej()) b = null;
+      } else if (d > najdalej()) {
+        b = najdalej(); uwaga = `Termin może mieć najwyżej ${MAX_OKNO} dni. Zaznaczyłem najdalszy możliwy dzień: ${D.krotko(b)}.`; pokaz(b);
+      } else b = d;
+      rysuj(); ($(`[data-d="${d}"]`) ?? $('[data-ok]', okno))?.focus({ preventScroll: true });
     }));
     $('[data-ok]', t).addEventListener('click', () => { p.od = a; p.do = b; rysujFormularz(); okno.close(); });
   };

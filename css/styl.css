@@ -122,6 +122,13 @@ dialog::backdrop{background:#17255a99}
 .kal button:disabled{color:#a9b3cc;cursor:default}
 .kal .wsrod{background:#d3efff;border-radius:0}
 .kal .kraniec,.kal .kraniec:hover{background:var(--granat)!important;color:#fff}
+.kal .mozna{background:#fff0b8;border-radius:0}
+.kal .poza{color:#8e9abb}
+.kal .ostatni:not(.kraniec){background:var(--slonce);border-radius:1rem;box-shadow:inset 0 0 0 2px var(--granat)}
+.konce{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.konce button{text-align:left;background:var(--jasne);border:2px solid transparent;border-radius:1.2rem;padding:.6rem .9rem;min-width:0}
+.konce button[aria-pressed=true]{border-color:var(--granat);background:#fff}
+.uwaga-kal{background:#fff0b8;border-radius:1rem;padding:.6rem .9rem;font-weight:600}
 .kalnav{display:flex;justify-content:space-between;align-items:center;gap:1rem}
 .kalnav button{width:2.9rem;height:2.9rem;border-radius:50%;border:2px solid var(--linia);background:#fff;font-weight:800}
 .terminy{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12.5rem),1fr));gap:.6rem}
