@@ -1,9 +1,9 @@
-import { MIASTA, WYLOTY } from './miasta.js?v=1.16';
-import { aktywneKraje } from './regiony.js?v=1.16';
-import { DEMO, WERSJA } from './config.js?v=1.16';
-import * as D from './daty.js?v=1.16';
-import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.16';
-import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.16';
+import { MIASTA, WYLOTY } from './miasta.js?v=1.17';
+import { aktywneKraje } from './regiony.js?v=1.17';
+import { DEMO, WERSJA } from './config.js?v=1.17';
+import * as D from './daty.js?v=1.17';
+import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.17';
+import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.17';
 
 const $ = (s, w = document) => w.querySelector(s);
 /** Bezpieczny szablon: wszystko, co wstawiane, jest zamieniane na zwykły tekst, chyba że samo jest z html``. */
