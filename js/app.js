@@ -238,10 +238,10 @@ function bilet(l) {
     <div class="srodek">
       <div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${l.z} → ${l.do}</span><span>${D.godz(l.tam.wylot)}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${l.z}</span><span>${D.godz(l.powrot.wylot)}</span></div>
       <div class="fakty"><span>${D.dni(l.dni)}</span>${l.wPowietrzu ? html`<span>lot ok. ${D.czas(l.wPowietrzu)}</span>` : ''}<span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span><span>${l.linia}</span></div>
-      <div class="dojazd">${dojazd(m)}</div>
+      <div class="zmapa"><div class="dojazd">${dojazd(m)}</div><button type="button" class="okragly mapka" data-mapa="${l.id}" aria-label="Pokaż na mapie: ${m.miasto}">🗺️</button></div>
       <div class="pogoda" data-id="${l.id}">${pg ? opisPogody(pg) : html`<small>Sprawdzam pogodę…</small>`}</div>
     </div>
-    <div class="odcinek"><div><span class="cena">${zl(l.cena)}</span><small>w obie strony, za osobę${l.inne?.length ? `, +${l.inne.length} z innych lotnisk` : ''}</small></div><div class="guziki"><button type="button" class="okragly mapka" data-mapa="${l.id}" aria-label="Pokaż na mapie: ${m.miasto}">🗺️</button><button type="button" class="drugi" data-szcz="${l.id}">Zobacz</button></div></div>
+    <div class="odcinek"><div><span class="cena">${zl(l.cena)}</span><small>w obie strony, za osobę${l.inne?.length ? `, +${l.inne.length} z innych lotnisk` : ''}</small></div><button type="button" class="drugi" data-szcz="${l.id}">Zobacz</button></div>
   </article>`;
 }
 $('#kraje').addEventListener('click', (e) => {
@@ -286,17 +286,19 @@ function rysujSzczegoly(l) {
     <section><h3>Lot</h3><div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${nazwaLot(l.z)} → ${l.do}</span><span>${D.godz(l.tam.wylot)}${l.tam.przylot ? `–${D.godz(l.tam.przylot)}` : ''}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${nazwaLot(l.z)}</span><span>${D.godz(l.powrot.wylot)}${l.powrot.przylot ? `–${D.godz(l.powrot.przylot)}` : ''}</span></div>
       <div class="fakty"><span>${l.linia}</span><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div></section>
     ${inne.length ? html`<section><h3>Do tego miasta także</h3><div class="rzad">${inne.map((x) => html`<button type="button" class="chip" data-inny="${x.id}">${nazwaLot(x.z)} → ${x.do}, ${D.krotko(x.od)} <b>${zl(x.cena)}</b></button>`)}</div></section>` : ''}
-    <section><h3>Z lotniska do centrum</h3><div class="dojazd">${dojazd(m)}</div>${m.czym ? html`<p>Komunikacją: ${m.czym}.</p>` : ''}
+    <section><div class="zmapa"><h3>Z lotniska do centrum</h3><button type="button" class="drugi" data-mapa aria-expanded="false">🗺️ Mapa</button></div><div id="s-mapa"></div><div class="dojazd">${dojazd(m)}</div>${m.czym ? html`<p>Komunikacją: ${m.czym}.</p>` : ''}
       <p><a href="https://www.google.com/maps/dir/?api=1&origin=${q(`${l.do} airport`)}&destination=${m.lat},${m.lon}&travelmode=transit" target="_blank" rel="noopener">Sprawdź trasę w Mapach Google</a></p></section>
-    <section id="s-mapa"><button type="button" class="drugi" data-mapa>🗺️ Pokaż ${m.miasto} na mapie</button></section>
-    <section><h3>Porównaj ceny gdzie indziej</h3><div class="rzad">${porownaj(l).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div><p>Kiwi, Skyscanner i Google otwierają się z wpisaną trasą i datami, także z przesiadkami. W eSky wpisz je ręcznie.</p></section>
     <section><h3>Pogoda</h3><div id="s-pogoda"><p>Sprawdzam…</p></div></section>
     ${l.linia === 'Ryanair' || l.zrodlo === 'Przykład' ? html`<section><h3>Inne tanie terminy</h3><div id="s-terminy"><p>Szukam…</p></div></section>` : ''}
+    <section><h3>Porównaj ceny gdzie indziej</h3><div class="rzad">${porownaj(l).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div><p>Kiwi, Skyscanner i Google otwierają się z wpisaną trasą i datami, także z przesiadkami. W eSky wpisz je ręcznie.</p></section>
     <section><h3>Co zobaczyć</h3>${m.atrakcje.length ? html`<ul class="lis">${m.atrakcje.map((a) => html`<li><a href="https://www.google.com/search?q=${q(`${a} ${m.miasto}`)}" target="_blank" rel="noopener">${a}</a></li>`)}</ul>` : ''}<div id="s-atr"></div></section>
     <section><h3>Imprezy i wydarzenia</h3>${imp.length ? html`<ul class="lis">${imp.map((i) => html`<li>${i.nazwa}</li>`)}</ul><p>To imprezy, które zwykle odbywają się w miesiącu Twojego wyjazdu. Dokładną datę sprawdź przed zakupem.</p>` : html`<p>Nie mam w bazie dużej imprezy w tym terminie.</p>`}
       <p><a href="https://www.google.com/search?q=${q(`wydarzenia koncerty ${m.miasto} ${nm} ${rok}`)}" target="_blank" rel="noopener">Poszukaj koncertów i wydarzeń: ${nm} ${rok}</a></p></section>
   </div>`);
-  $('[data-mapa]', t).addEventListener('click', () => wstaw($('#s-mapa', t), html`<h3>Mapa</h3>${mapa(m)}`));
+  $('[data-mapa]', t).addEventListener('click', (e) => {
+    const el = $('#s-mapa', t), otwarta = Boolean(el.firstChild);
+    wstaw(el, otwarta ? '' : mapa(m)); e.currentTarget.setAttribute('aria-expanded', !otwarta);
+  });
   t.querySelectorAll('[data-inny]').forEach((b) => b.addEventListener('click', () => szczegoly(loty.find((x) => x.id === b.dataset.inny))));
   $('[data-sledz]', t).addEventListener('click', () => oknoSledzenia({ ...parametry(), z: [l.z], od: szukane.od, do: szukane.do, min: szukane.min, max: szukane.max, cel: l.do }, `${nazwaLot(l.z)} → ${m.miasto}`, l.cena));
   pogoda(l).then((x) => { const el = $('#s-pogoda', t); if (el) wstaw(el, x?.dni ? html`<div class="dnip">${x.dni.map((d) => html`<div>${D.zDniem(d.data)}<em>${ikonaPogody({ max: d.max, chmury: d.chmury, deszcz: d.opad >= 1 ? 1 : 0 })}</em><b>${Math.round(d.max)}°</b> / ${Math.round(d.min)}°<br>☁️ ${Math.round(d.chmury)}%<br>☔ ${d.opad} mm</div>`)}</div>` : html`<div class="pogoda">${opisPogody(x)}</div>${x ? html`<p>Do wyjazdu jest ponad dwa tygodnie, więc to średnia z trzech ostatnich lat. Prognoza pojawi się bliżej wylotu.</p>` : ''}`); });

@@ -89,7 +89,7 @@ select,input[type=number],input[type=text]{width:100%;background:#fff;border:2px
 .odcinek::before{left:-.8rem}.odcinek::after{right:-.8rem}
 .cena{font-size:1.9rem;font-weight:800;white-space:nowrap}
 .odcinek small{display:block;color:var(--szary);font-size:.875rem}
-.guziki{display:flex;gap:.5rem;align-items:center}.mapka{background:var(--jasne);font-size:1.3rem;width:2.9rem;height:2.9rem}
+.zmapa{display:flex;gap:.6rem;align-items:center;justify-content:space-between}.zmapa h3{margin:0}section>.zmapa{margin-bottom:.5rem}.mapka{background:var(--jasne);font-size:1.3rem;width:2.9rem;height:2.9rem}
 .mapa{display:block;width:100%;height:min(24rem,55dvh);border:0;border-radius:1.2rem;background:var(--jasne);margin-bottom:.5rem}
 #wiecej{justify-self:center}
 .info{background:#fff;border-radius:1.4rem;padding:1.2rem;display:grid;gap:.8rem;justify-items:start}
