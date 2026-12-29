@@ -329,6 +329,7 @@ rysujFormularz();
 wstaw($('#komunikat'), html`<div class="start">${[['🧳', 'Krótkie wypady', 'Od jednego dnia do trzech tygodni, zawsze z lotem powrotnym.'], ['🚌', 'Bez niespodzianek', 'Od razu widać, ile zajmie dojazd z lotniska do centrum.'], ['☀️', 'Pogoda na miejscu', 'Temperatura, chmury i deszcz na czas Twojego pobytu.']].map(([e, a, b]) => html`<div class="info"><h3>${e} ${a}</h3><p>${b}</p></div>`)}</div>`);
 okazje().then(({ okazje: o }) => {
   if (o.length) wstaw($('#okazje'), html`<h2>Świeże okazje z Fly4free</h2><div class="stos">${o.slice(0, 6).map((x) => html`<a class="wpis okazja" href="${bezp(x.link)}" target="_blank" rel="noopener"><b>${x.tytul}</b><span aria-hidden="true">↗</span></a>`)}</div>`);
+  else if (!DEMO) wstaw($('#okazje'), html`<h2>Okazje z sieci</h2><a class="wpis okazja" href="https://www.fly4free.pl/" target="_blank" rel="noopener"><b>Zobacz dzisiejsze okazje na Fly4free</b><span aria-hidden="true">↗</span></a>`);
 }).catch(() => {});
 if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.js').catch(() => {});
 odswiezKonto().then(() => { if (location.hash === '#alerty') panelAlertow(); });
