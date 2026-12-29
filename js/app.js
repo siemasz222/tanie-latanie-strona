@@ -1,9 +1,9 @@
-import { MIASTA, WYLOTY } from './miasta.js?v=1.15';
-import { aktywneKraje } from './regiony.js?v=1.15';
-import { DEMO, WERSJA } from './config.js?v=1.15';
-import * as D from './daty.js?v=1.15';
-import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.15';
-import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.15';
+import { MIASTA, WYLOTY } from './miasta.js?v=1.16';
+import { aktywneKraje } from './regiony.js?v=1.16';
+import { DEMO, WERSJA } from './config.js?v=1.16';
+import * as D from './daty.js?v=1.16';
+import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.16';
+import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.16';
 
 const $ = (s, w = document) => w.querySelector(s);
 /** Bezpieczny szablon: wszystko, co wstawiane, jest zamieniane na zwykły tekst, chyba że samo jest z html``. */
@@ -188,7 +188,7 @@ function komunikaty(w) {
   if (w.demo) t.push(html`<div class="info uwaga"><p><b>Wersja pokazowa.</b> Ceny, godziny i pogoda są tu zmyślone. Prawdziwe zobaczysz w aplikacji.</p></div>`);
   const z = w.zrodla;
   if (z.ryanair === 'blad' && z.aviasales !== 'ok') t.push(html`<div class="info uwaga"><p>Linie lotnicze chwilowo nie odpowiadają. Spróbuj ponownie za kilka minut.</p></div>`);
-  else if (z.aviasales === 'brak-klucza') t.push(html`<div class="info uwaga"><p>Na razie widzisz tylko bezpośrednie loty Ryanaira. ${szukane.przesiadki ? 'Loty z przesiadką, ' : ''}Wizz Air, LOT i inne linie pojawią się po podłączeniu drugiego źródła cen.</p></div>`);
+  else if (z.aviasales === 'brak-klucza') t.push(html`<div class="info uwaga"><p>Ceny na liście pochodzą z Ryanaira. ${szukane.przesiadki ? 'Lotów z przesiadką tu nie ma. ' : ''}Wizz Air, LOT i pozostałe linie sprawdzisz przez linki z gotową trasą i datami.</p><p><button type="button" class="drugi" data-innelinie>Sprawdź Wizz Air i inne linie</button></p></div>`);
   else if ([z.ryanair, z.aviasales].some((x) => x !== 'ok')) t.push(html`<div class="info uwaga"><p>Część cen się nie wczytała, więc lista może być niepełna.</p></div>`);
   if (!loty.length) t.push(html`<div class="info"><h2>Pusto w tym terminie</h2><p>Spróbuj dłuższego okresu, innej liczby dni albo zaznacz więcej lotnisk.</p></div>`);
   wstaw($('#komunikat'), t);
@@ -293,11 +293,32 @@ const mapa = (m) => html`<iframe class="mapa" title="Mapa: ${m.miasto}" src="htt
   <p><a href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lon}" target="_blank" rel="noopener">Otwórz w Mapach Google</a></p>`;
 const bezKresek = (d) => d.slice(2).replaceAll('-', '');
 const porownaj = (l) => [
+  ['Wizz Air', `https://www.wizzair.com/pl-pl/booking/select-flight/${l.z}/${l.do}/${l.od}/${l.doDnia}/1/0/0/null`],
   ['Kiwi', `https://www.kiwi.com/deep?from=${l.z}&to=${l.do}&departure=${l.od}&return=${l.doDnia}`],
   ['Skyscanner', `https://www.skyscanner.pl/transport/loty/${l.z.toLowerCase()}/${l.do.toLowerCase()}/${bezKresek(l.od)}/${bezKresek(l.doDnia)}/`],
   ['Google Flights', `https://www.google.com/travel/flights?hl=pl&curr=PLN&q=${encodeURIComponent(`flights from ${l.z} to ${l.do} on ${l.od} through ${l.doDnia}`)}`],
   ['eSky', 'https://www.esky.pl/'],
 ];
+const chipy = (l) => porownaj(l).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`);
+
+// Linie, których cen nie mamy: wybór trasy i dat, a potem gotowe linki.
+function inneLinie() {
+  const cele = Object.values(MIASTA).filter((m) => !WYLOTY.some((w) => w[0] === m.iata)).sort((a, b) => a.miasto.localeCompare(b.miasto, 'pl'));
+  const od = szukane.od, t = otworz(html`<div class="wn"><h2>Wizz Air i inne linie</h2><p>Wybierz trasę i daty, a potem stronę, na której chcesz sprawdzić cenę.</p>
+    <div class="pola"><label>Skąd<select name="z">${WYLOTY.map(([k, n]) => html`<option value="${k}">${n}</option>`)}</select></label>
+      <label>Dokąd<select name="do">${cele.map((m) => html`<option value="${m.iata}">${m.miasto} (${m.iata})</option>`)}</select></label>
+      <label>Wylot<input type="date" name="od" min="${D.dzis()}" value="${D.dodaj(od, 14) <= szukane.do ? D.dodaj(od, 14) : od}"></label><label>Powrót<input type="date" name="doDnia"></label></div>
+    <div class="rzad" id="il-linki"></div><p>Jeśli linia nie lata na tej trasie lub w tym dniu, jej strona to pokaże. W eSky trasę wpisz ręcznie.</p></div>`);
+  const pole = (n) => $(`[name="${n}"]`, t);
+  pole('z').value = szukane.z[0]; pole('doDnia').value = D.dodaj(pole('od').value, szukane.min);
+  const odswiez = () => {
+    const a = pole('od').value, b = pole('doDnia');
+    if (a) { b.min = a; if (!b.value || b.value < a) b.value = D.dodaj(a, szukane.min); }
+    wstaw($('#il-linki', t), a && b.value ? chipy({ z: pole('z').value, do: pole('do').value, od: a, doDnia: b.value }) : html`<p>Podaj obie daty.</p>`);
+  };
+  $('.pola', t).addEventListener('change', odswiez); odswiez(); // nie na t, bo ono żyje dłużej niż ten ekran
+}
+$('#komunikat').addEventListener('click', (e) => { if (e.target.closest('[data-innelinie]')) ekran(inneLinie); });
 const szczegoly = (l) => ekran(() => rysujSzczegoly(l));
 function rysujSzczegoly(l) {
   const m = l.miejsce, mies = new Set([+l.od.slice(5, 7), +l.doDnia.slice(5, 7)]);
@@ -316,7 +337,7 @@ function rysujSzczegoly(l) {
       <div id="s-mapa"><button type="button" class="kafel" data-mapa><span aria-hidden="true">🗺️</span>Pokaż mapę: ${m.miasto}</button></div></section>
     <section><h3>Pogoda</h3><div id="s-pogoda"><p>Sprawdzam…</p></div></section>
     ${l.linia === 'Ryanair' || l.zrodlo === 'Przykład' ? html`<section><h3>Inne tanie terminy, ${l.linia}</h3><div id="s-terminy"><p>Szukam…</p></div></section>` : ''}
-    <section><h3>Porównaj ceny gdzie indziej</h3><div class="rzad">${porownaj(l).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div><p>Kiwi, Skyscanner i Google otwierają się z wpisaną trasą i datami, także z przesiadkami. W eSky wpisz je ręcznie.</p></section>
+    <section><h3>Porównaj ceny gdzie indziej</h3><div class="rzad">${chipy(l)}</div><p>Wizz Air, Kiwi, Skyscanner i Google otwierają się z wpisaną trasą i datami, także z przesiadkami. W eSky wpisz je ręcznie.</p></section>
     <section><h3>Tam jedną linią, powrót inną</h3><div class="rzad">${[['Tylko tam', l.z, l.do, l.od], ['Tylko powrót', l.do, l.z, l.doDnia]].map(([n, a, b, d]) => html`<a class="chip" href="https://www.google.com/travel/flights?hl=pl&curr=PLN&q=${q(`one way flights from ${a} to ${b} on ${d}`)}" target="_blank" rel="noopener">${n}: ${a} → ${b}, ${D.krotko(d)}</a>`)}</div><p>Google Flights pokaże loty wszystkich linii w jedną stronę. Dwa bilety u różnych przewoźników bywają tańsze.</p></section>
     <section><h3>Co zobaczyć</h3>${m.atrakcje.length ? html`<ul class="lis">${m.atrakcje.map((a) => html`<li><a href="https://www.google.com/search?q=${q(`${a} ${m.miasto}`)}" target="_blank" rel="noopener">${a}</a></li>`)}</ul>` : ''}<div id="s-atr"></div></section>
     <section><h3>Imprezy i wydarzenia</h3>${imp.length ? html`<ul class="lis">${imp.map((i) => html`<li>${i.nazwa}</li>`)}</ul><p>To imprezy, które zwykle odbywają się w miesiącu Twojego wyjazdu. Dokładną datę sprawdź przed zakupem.</p>` : html`<p>Nie mam w bazie dużej imprezy w tym terminie.</p>`}
