@@ -1,9 +1,9 @@
-import { MIASTA, WYLOTY } from './miasta.js?v=1.14';
-import { aktywneKraje } from './regiony.js?v=1.14';
-import { DEMO, WERSJA } from './config.js?v=1.14';
-import * as D from './daty.js?v=1.14';
-import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.14';
-import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.14';
+import { MIASTA, WYLOTY } from './miasta.js?v=1.15';
+import { aktywneKraje } from './regiony.js?v=1.15';
+import { DEMO, WERSJA } from './config.js?v=1.15';
+import * as D from './daty.js?v=1.15';
+import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.15';
+import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.15';
 
 const $ = (s, w = document) => w.querySelector(s);
 /** Bezpieczny szablon: wszystko, co wstawiane, jest zamieniane na zwykły tekst, chyba że samo jest z html``. */
@@ -242,14 +242,18 @@ const dojazd = (m) => (m.km == null ? html`<span>Brak danych o dojeździe</span>
 const LOGA = new Set(['AF', 'BA', 'DY', 'FR', 'KL', 'LH', 'LO', 'PC', 'TK', 'U2', 'W6']);
 const TA_SAMA = { RR: 'FR', W4: 'W6', W9: 'W6' };
 const logo = (l, odcinek) => {
-  const kod = [odcinek.nr, l.tam.nr].map((n) => /^[A-Z0-9]{2}/.exec(n ?? '')?.[0]).find(Boolean) ?? '✈', k = TA_SAMA[kod] ?? kod;
-  return html`<span class="logol" title="${l.linia}">${LOGA.has(k) ? html`<img src="logos/${k}.svg" alt="${l.linia}" width="28" height="28">` : html`<b role="img" aria-label="${l.linia}">${kod}</b>`}</span>`;
+  const linia = odcinek.linia ?? l.linia, kod = [odcinek.nr, odcinek.linia ? '' : l.tam.nr].map((n) => /^[A-Z0-9]{2}/.exec(n ?? '')?.[0]).find(Boolean) ?? '✈', k = TA_SAMA[kod] ?? kod;
+  return html`<span class="logol" title="${linia}">${LOGA.has(k) ? html`<img src="logos/${k}.svg" alt="${linia}" width="28" height="28">` : html`<b role="img" aria-label="${linia}">${kod}</b>`}</span>`;
 };
 const przewoznik = (l) => {
   const nr = [l.tam.nr, l.powrot.nr].filter((x) => /\d/.test(x ?? '')).join(', ');
   return html`<p class="linia"><span aria-hidden="true">✈️</span> <span>Przewoźnik:</span> <b>${l.linia}</b>${nr ? html` <small>${nr}</small>` : ''}</p>`;
 };
-const linkOferty = (l) => (bezp(l.link) ? html`<a class="oferta" href="${l.link}" target="_blank" rel="noopener">Strona oferty: ${new URL(l.link).hostname.replace('www.', '')} ↗</a>` : '');
+const strona = (u, opis) => (bezp(u) ? html`<a class="oferta" href="${u}" target="_blank" rel="noopener">${opis}: ${new URL(u).hostname.replace('www.', '')} ↗</a>` : '');
+// Tam i powrót różnymi liniami to dwa bilety, więc i dwa linki.
+const linkOferty = (l) => (l.laczony ? html`<div class="rzad">${strona(l.tam.link, `Tam ${zl(l.tam.cena)}`)}${strona(l.powrot.link, `Powrót ${zl(l.powrot.cena)}`)}</div>` : strona(l.link, 'Strona oferty'));
+const kup = (l) => [l.laczony ? [l.tam.link, 'Kup lot tam'] : [l.link, 'Kup u przewoźnika'], l.laczony && [l.powrot.link, 'Kup powrót']]
+  .filter((x) => x && bezp(x[0])).map(([u, t]) => html`<a class="glowny" href="${u}" target="_blank" rel="noopener">${t}</a>`);
 function bilet(l) {
   const m = l.miejsce, u = ulubione.has(l.do), pg = znanaPogoda(l);
   return html`<article class="bilet" style="--k:${kolor(l)}">
@@ -303,9 +307,9 @@ function rysujSzczegoly(l) {
   const t = otworz(html`<div class="duza" style="--k:${kolor(l)}"><span class="em" aria-hidden="true">${m.emoji}</span><div><h2>${m.miasto}</h2><p>${flaga(l.kraj)}${kraj(l.kraj)}</p></div></div>
   <div class="wn">
     <div class="naglowek"><div><span class="cena">${zl(l.cena)}</span> <small>w obie strony, za osobę</small></div>
-      <div class="rzad">${bezp(l.link) ? html`<a class="glowny" href="${l.link}" target="_blank" rel="noopener">Kup u przewoźnika</a>` : ''}<button type="button" class="drugi" data-sledz>🔔 Śledź cenę</button></div></div>
+      <div class="rzad">${kup(l)}<button type="button" class="drugi" data-sledz>🔔 Śledź cenę</button></div></div>
     <section><h3>Lot</h3>${przewoznik(l)}<div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${nazwaLot(l.z)} → ${l.do}</span>${logo(l, l.tam)}<span>${D.godz(l.tam.wylot)}${l.tam.przylot ? `–${D.godz(l.tam.przylot)}` : ''}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${nazwaLot(l.z)}</span>${logo(l, l.powrot)}<span>${D.godz(l.powrot.wylot)}${l.powrot.przylot ? `–${D.godz(l.powrot.przylot)}` : ''}</span></div>
-      <div class="fakty"><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div>${linkOferty(l)}</section>
+      <div class="fakty"><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div>${l.laczony ? html`<p>To dwa osobne bilety u dwóch przewoźników. Kup oba tego samego dnia, bo zmiana jednego nie przesuwa drugiego.</p>` : ''}${linkOferty(l)}</section>
     ${inne.length ? html`<section><h3>Do tego miasta także</h3><div class="rzad">${inne.map((x) => html`<button type="button" class="chip" data-inny="${x.id}">${nazwaLot(x.z)} → ${x.do}, ${D.krotko(x.od)}, ${x.linia} <b>${zl(x.cena)}</b></button>`)}</div></section>` : ''}
     <section class="gdzie"><div><h3>Z lotniska do centrum</h3><div class="dojazd">${dojazd(m)}</div>${m.czym ? html`<p>Komunikacją: ${m.czym}.</p>` : ''}
       <p><a href="https://www.google.com/maps/dir/?api=1&origin=${q(`${l.do} airport`)}&destination=${m.lat},${m.lon}&travelmode=transit" target="_blank" rel="noopener">Sprawdź trasę w Mapach Google</a></p></div>
@@ -313,6 +317,7 @@ function rysujSzczegoly(l) {
     <section><h3>Pogoda</h3><div id="s-pogoda"><p>Sprawdzam…</p></div></section>
     ${l.linia === 'Ryanair' || l.zrodlo === 'Przykład' ? html`<section><h3>Inne tanie terminy, ${l.linia}</h3><div id="s-terminy"><p>Szukam…</p></div></section>` : ''}
     <section><h3>Porównaj ceny gdzie indziej</h3><div class="rzad">${porownaj(l).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div><p>Kiwi, Skyscanner i Google otwierają się z wpisaną trasą i datami, także z przesiadkami. W eSky wpisz je ręcznie.</p></section>
+    <section><h3>Tam jedną linią, powrót inną</h3><div class="rzad">${[['Tylko tam', l.z, l.do, l.od], ['Tylko powrót', l.do, l.z, l.doDnia]].map(([n, a, b, d]) => html`<a class="chip" href="https://www.google.com/travel/flights?hl=pl&curr=PLN&q=${q(`one way flights from ${a} to ${b} on ${d}`)}" target="_blank" rel="noopener">${n}: ${a} → ${b}, ${D.krotko(d)}</a>`)}</div><p>Google Flights pokaże loty wszystkich linii w jedną stronę. Dwa bilety u różnych przewoźników bywają tańsze.</p></section>
     <section><h3>Co zobaczyć</h3>${m.atrakcje.length ? html`<ul class="lis">${m.atrakcje.map((a) => html`<li><a href="https://www.google.com/search?q=${q(`${a} ${m.miasto}`)}" target="_blank" rel="noopener">${a}</a></li>`)}</ul>` : ''}<div id="s-atr"></div></section>
     <section><h3>Imprezy i wydarzenia</h3>${imp.length ? html`<ul class="lis">${imp.map((i) => html`<li>${i.nazwa}</li>`)}</ul><p>To imprezy, które zwykle odbywają się w miesiącu Twojego wyjazdu. Dokładną datę sprawdź przed zakupem.</p>` : html`<p>Nie mam w bazie dużej imprezy w tym terminie.</p>`}
       <p><a href="https://www.google.com/search?q=${q(`wydarzenia koncerty ${m.miasto} ${nm} ${rok}`)}" target="_blank" rel="noopener">Poszukaj koncertów i wydarzeń: ${nm} ${rok}</a></p></section>

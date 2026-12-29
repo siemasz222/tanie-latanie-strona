@@ -1,7 +1,7 @@
-import { API, DEMO } from './config.js?v=1.14';
-import { MIASTA } from './miasta.js?v=1.14';
-import { dodaj, dzis, roznica, dzienTyg } from './daty.js?v=1.14';
-import { podsumuj } from './logika.js?v=1.14';
+import { API, DEMO } from './config.js?v=1.15';
+import { MIASTA } from './miasta.js?v=1.15';
+import { dodaj, dzis, roznica, dzienTyg } from './daty.js?v=1.15';
+import { podsumuj } from './logika.js?v=1.15';
 
 export const pamiec = {
   czytaj(k, d) { try { return JSON.parse(localStorage.getItem(`tl.${k}`)) ?? d; } catch { return d; } },
