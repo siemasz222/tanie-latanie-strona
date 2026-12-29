@@ -22,6 +22,7 @@ main:focus{outline:none}
 .gora,.powitanie,.panel,main,footer{max-width:72rem;margin-inline:auto}
 .gora{display:flex;justify-content:space-between;align-items:center}
 .logo{display:flex;align-items:center;gap:.7rem;font-size:1.6rem;font-weight:800;color:#fff;text-decoration:none;text-shadow:0 2px 0 #0b6fbd}
+.logo small{display:block;font:700 .8rem/1.2 "Nunito Sans",sans-serif;color:#17255a;text-shadow:none}
 .okragly{position:relative;width:3rem;height:3rem;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;flex:none}
 .okragly:hover{background:var(--slonce)}
 #licznik{position:absolute;top:-4px;right:-4px;min-width:1.5rem;height:1.5rem;padding:0 .3rem;border-radius:1rem;background:var(--koral);color:#fff;font-weight:800;font-size:.85rem;line-height:1.5rem}

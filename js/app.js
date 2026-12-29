@@ -1,6 +1,6 @@
 import { MIASTA, WYLOTY } from './miasta.js';
 import { aktywneKraje } from './regiony.js';
-import { DEMO } from './config.js';
+import { DEMO, WERSJA } from './config.js';
 import * as D from './daty.js';
 import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js';
 import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js';
@@ -397,13 +397,13 @@ if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.
 odswiezKonto().then(() => { if (location.hash === '#alerty') panelAlertow(); });
 setInterval(() => document.visibilityState === 'visible' && odswiezKonto(), 600000);
 // Apka bywa otwarta całymi dniami (zwłaszcza zainstalowana), więc po powrocie do niej sprawdzamy, czy wyszła nowa wersja.
-const wersja = () => fetch('wersja.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((x) => x?.wersja).catch(() => null);
-const pierwsza = wersja();
 async function sprawdzWersje() {
-  if (document.visibilityState !== 'visible') return;
-  const a = await pierwsza, b = await wersja();
-  if (a && b && a !== b) $('#nowa').hidden = false;
+  if (WERSJA === 'robocza' || document.visibilityState !== 'visible') return;
+  const x = await fetch('wersja.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (x?.wersja && x.wersja !== WERSJA) { $('#nowa').textContent = `Jest nowa wersja ${x.wersja}. Odśwież`; $('#nowa').hidden = false; }
 }
+$('#wersja').textContent = `wersja ${WERSJA}`;
+sprawdzWersje();
 $('#nowa').addEventListener('click', () => location.reload());
 document.addEventListener('visibilitychange', sprawdzWersje);
 setInterval(sprawdzWersje, 600000);
