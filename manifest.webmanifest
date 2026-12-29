@@ -1,5 +1,5 @@
 {
-  "name": "Tanie latanie", "short_name": "Tanie latanie", "lang": "pl", "id": "./", "start_url": "./", "scope": "./",
+  "name": "Tanie latanie", "short_name": "Tanie latanie", "lang": "pl", "id": "/tanie-latanie-strona/", "start_url": "./", "scope": "./",
   "description": "Tanie loty tam i z powrotem na krótkie wypady", "display": "standalone",
   "background_color": "#1FA2FF", "theme_color": "#1FA2FF",
   "icons": [

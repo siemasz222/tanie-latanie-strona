@@ -18,7 +18,7 @@ main:focus{outline:none}
 
 .niebo{position:relative;background:linear-gradient(#1fa2ff,#7be0ff);padding:max(1rem,env(safe-area-inset-top)) 1rem 0;isolation:isolate}
 .niebo::after{content:"";position:absolute;inset:auto 0 0;height:5rem;background:var(--jasne);border-radius:50% 50% 0 0/100% 100% 0 0;z-index:-1}
-.chmury{position:absolute;inset:3.5rem 0 auto;width:100%;height:16rem;z-index:-1}
+.chmury{position:absolute;inset:3.5rem 0 auto;width:100%;height:16rem;max-width:73rem;margin-inline:auto;z-index:-1}
 .gora,.powitanie,.panel,main,footer{max-width:72rem;margin-inline:auto}
 .gora{display:flex;justify-content:space-between;align-items:center}
 .logo{display:flex;align-items:center;gap:.7rem;font-size:1.6rem;font-weight:800;color:#fff;text-decoration:none;text-shadow:0 2px 0 #0b6fbd}
@@ -171,6 +171,8 @@ a.termin:hover{background:#ffe48c}.termin b{white-space:nowrap}
 #okazje{margin-top:1rem}#okazje h2{font-size:1.6rem;margin-bottom:.8rem}
 .okazja{background:#fff;color:inherit;text-decoration:none}.okazja:hover{background:#ffe48c}
 a.chip{color:inherit;text-decoration:none}.rzad+p{margin-top:.5rem}
+#instaluj{margin-top:1rem}#instaluj[hidden]{display:none}
+ol.lis{margin:0;padding-left:1.4rem;display:grid;gap:.5rem}
 ul.lis{margin:0;padding-left:1.2rem}
 .wpis{background:var(--jasne);border-radius:1.2rem;padding:.8rem 1rem;display:flex;gap:.8rem;justify-content:space-between;align-items:center}
 .wpis.nowe{background:#ffe48c}.wpis p{color:var(--szary);font-size:.95rem}.wpis>div{min-width:0}

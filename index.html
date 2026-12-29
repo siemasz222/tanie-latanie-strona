@@ -6,10 +6,10 @@
 <title>Tanie latanie</title>
 <meta name="description" content="Wyszukiwarka tanich lotów tam i z powrotem na krótkie wypady z Polski po Europie.">
 <meta name="theme-color" content="#1FA2FF">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=1.21">
 <link rel="icon" href="icons/ikona.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
-<link rel="stylesheet" href="css/styl.css?v=1.20">
+<link rel="stylesheet" href="css/styl.css?v=1.21">
 </head>
 <body>
 <a class="pomin" href="#wyniki">Przejdź do wyników</a>
@@ -26,7 +26,7 @@
     <path class="slad" d="M640 200C740 210 760 90 860 110S960 150 1010 120" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 16" stroke-linecap="round"/>
     <g fill="#fff" opacity=".9"><path d="M690 60a16 16 0 0 1 30-8 20 20 0 0 1 36 8 13 13 0 0 1 0 25h-65a13 13 0 0 1-1-25Z"/><path d="M880 180a22 22 0 0 1 40-10 28 28 0 0 1 50 10 17 17 0 0 1 0 34h-88a17 17 0 0 1-2-34Z"/></g>
   </svg>
-  <div class="powitanie"><h1>Hop na krótki wypad!</h1><p>Wybierz lotnisko, termin i liczbę dni. Europę przeszukam za Ciebie.</p></div>
+  <div class="powitanie"><h1>Hop na krótki wypad!</h1><p>Wybierz lotnisko, termin i liczbę dni. Europę przeszukam za Ciebie.</p><button type="button" id="instaluj" class="drugi" hidden></button></div>
 
   <form id="formularz" class="panel">
     <button type="button" class="pole" id="p-lotniska"><span class="etykieta">Skąd lecisz</span><b id="w-lotniska"></b></button>
@@ -70,6 +70,6 @@
 
 <dialog id="okno"><div class="belka"><button type="button" class="wroc"><span aria-hidden="true">←</span> Wróć</button><button type="button" class="zamknij" aria-label="Zamknij">✕</button></div><div id="tresc"></div></dialog>
 <button type="button" id="nowa" class="glowny" hidden>Jest nowa wersja. Odśwież</button>
-<script type="module" src="js/app.js?v=1.20"></script>
+<script type="module" src="js/app.js?v=1.21"></script>
 </body>
 </html>

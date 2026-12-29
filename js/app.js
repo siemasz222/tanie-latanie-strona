@@ -1,9 +1,9 @@
-import { MIASTA, WYLOTY } from './miasta.js?v=1.20';
-import { aktywneKraje } from './regiony.js?v=1.20';
-import { DEMO, WERSJA } from './config.js?v=1.20';
-import * as D from './daty.js?v=1.20';
-import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.20';
-import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.20';
+import { MIASTA, WYLOTY } from './miasta.js?v=1.21';
+import { aktywneKraje } from './regiony.js?v=1.21';
+import { DEMO, WERSJA } from './config.js?v=1.21';
+import * as D from './daty.js?v=1.21';
+import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.21';
+import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.21';
 
 const $ = (s, w = document) => w.querySelector(s);
 /** Bezpieczny szablon: wszystko, co wstawiane, jest zamieniane na zwykły tekst, chyba że samo jest z html``. */
@@ -440,6 +440,35 @@ async function ustawPush(wlacz) {
   await wyslij('push', { wlacz: true, sub: sub.toJSON() });
 }
 $('#dzwonek').addEventListener('click', async () => { await odswiezKonto(); panelAlertow(); });
+
+// ---------- Ikona na pulpicie ----------
+// Chrome i Edge same zgłaszają, że można zainstalować (zdarzenie), reszta przeglądarek dostaje krótką instrukcję.
+const wApce = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+const instaluj = $('#instaluj');
+let propozycja = null;
+instaluj.textContent = ios || android ? '📲 Dodaj ikonę na telefon' : '🖥️ Zainstaluj na pulpicie';
+instaluj.hidden = wApce || pamiec.czytaj('zainstalowana', false);
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); propozycja = e; pamiec.zapisz('zainstalowana', false); instaluj.hidden = wApce; });
+window.addEventListener('appinstalled', () => { propozycja = null; pamiec.zapisz('zainstalowana', true); instaluj.hidden = true; toast('Gotowe! Ikona z samolotem jest już u Ciebie.'); });
+function jakZainstalowac() {
+  if (ios) return ['Na iPhonie i iPadzie', ['Dotknij ikony udostępniania (kwadrat ze strzałką w górę).', 'Wybierz „Do ekranu początkowego”.', 'Dotknij „Dodaj”.']];
+  if (android) return ['Na telefonie z Androidem', ['Otwórz menu przeglądarki (trzy kropki albo trzy kreski).', 'Wybierz „Dodaj do ekranu głównego” albo „Zainstaluj aplikację”.', 'Potwierdź.']];
+  if (/Edg\//.test(ua)) return ['W Edge', ['Kliknij trzy kropki w prawym górnym rogu.', 'Wybierz „Aplikacje”, a potem „Zainstaluj tę witrynę jako aplikację”.', 'Kliknij „Zainstaluj” i zaznacz skrót na pulpicie.']];
+  if (/Chrome\//.test(ua)) return ['W Chrome', ['Kliknij trzy kropki w prawym górnym rogu.', 'Wybierz „Przesyłaj, zapisuj i udostępniaj”, a potem „Zainstaluj stronę jako aplikację”.', 'Kliknij „Zainstaluj”.']];
+  if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Firefox/.test(ua)) return ['W Safari', ['Otwórz menu „Plik”.', 'Wybierz „Dodaj do Docka”.', 'Kliknij „Dodaj”.']];
+  return ['Otwórz stronę w Chrome albo Edge', ['Skopiuj adres przyciskiem poniżej.', 'Wklej go w Chrome albo Edge.', 'Kliknij tam ten sam przycisk „Zainstaluj na pulpicie”.']];
+}
+instaluj.addEventListener('click', async () => {
+  if (propozycja) { const e = propozycja; propozycja = null; e.prompt(); await e.userChoice.catch(() => {}); return; }
+  const [gdzie, kroki] = jakZainstalowac(), url = new URL('./', location.href).href;
+  ekran(() => {
+    const t = otworz(html`<div class="wn"><h2>Ikona Tanie latanie</h2><h3>${gdzie}</h3><ol class="lis">${kroki.map((k) => html`<li>${k}</li>`)}</ol>
+      ${!ios && !android && /Chrome\//.test(ua) ? html`<p>Jeśli zamiast tego widzisz „Otwórz w aplikacji”, aplikacja jest już zainstalowana i znajdziesz ją w menu Start. Zwykłą ikonę na pulpicie zrobi też „Utwórz skrót” w tym samym menu.</p>` : ''}
+      <button type="button" class="drugi" data-kopiuj>Skopiuj adres strony</button></div>`);
+    $('[data-kopiuj]', t).addEventListener('click', () => navigator.clipboard.writeText(url).then(() => toast('Adres skopiowany.'), () => toast(url)));
+  });
+});
 
 // ---------- Start ----------
 rysujFormularz();

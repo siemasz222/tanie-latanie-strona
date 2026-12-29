@@ -1,5 +1,5 @@
 // Najpierw sieć, a gdy jej brak, ostatnia zapisana wersja. Dzięki temu nowe wydania widać od razu.
-const PAMIEC = 'tanie-latanie-1.20';
+const PAMIEC = 'tanie-latanie-1.21';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('tanie-latanie-') && x !== PAMIEC).map((x) => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', (e) => {
