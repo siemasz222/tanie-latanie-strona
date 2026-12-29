@@ -35,7 +35,15 @@ async function serwer(akcja, { q = '', dane, moje = false } = {}) {
 
 export const szukaj = (p) => (DEMO ? Promise.resolve(demo(p)) : serwer('szukaj', { q: zapytanie(p) }));
 export const terminy = (p) => (DEMO ? Promise.resolve(demoTerminy(p)) : serwer('terminy', { q: zapytanie(p) }));
-export const okazje = () => (DEMO ? Promise.resolve({ okazje: [] }) : serwer('okazje'));
+export async function okazje() {
+  if (DEMO) return { okazje: [] };
+  // Fly4free czasem odrzuca serwer: próbujemy dwa razy, a potem pokazujemy ostatnio wczytane (do 2 dni)
+  for (let i = 0; i < 2; i++) {
+    try { const w = await serwer('okazje'); pamiec.zapisz('okazje', { t: Date.now(), w }); return w; } catch { await new Promise((ok) => setTimeout(ok, 2500)); }
+  }
+  const z = pamiec.czytaj('okazje', null);
+  return z && Date.now() - z.t < 2 * 86400000 ? z.w : { okazje: [] };
+}
 export const maKonto = () => Boolean(pamiec.czytaj('urzadzenie', null));
 export const moje = () => (DEMO || !maKonto() ? Promise.resolve({ alerty: [], powiadomienia: [], push: false }) : serwer('moje', { moje: true }));
 export const wyslij = (akcja, dane) => (DEMO ? Promise.reject(new Error('W wersji pokazowej śledzenie jest wyłączone.')) : serwer(akcja, { dane }));
@@ -52,14 +60,19 @@ function wKolejce(f) {
   return new Promise((ok, zle) => { kolejka.push([f, ok, zle]); ruszaj(); });
 }
 function ruszaj() {
-  while (wToku < 6 && kolejka.length) {
+  while (wToku < 3 && kolejka.length) {
     const [f, ok, zle] = kolejka.shift(); wToku++;
     f().then(ok, zle).finally(() => { wToku--; ruszaj(); });
   }
 }
 const meteo = (host, sciezka, m, od, do_) => wKolejce(async () => {
   const q = new URLSearchParams({ latitude: m.lat, longitude: m.lon, daily: ZMIENNE, timezone: 'auto', start_date: od, end_date: do_ });
-  const r = await fetch(`https://${host}/v1/${sciezka}?${q}`, { signal: AbortSignal.timeout(15000) });
+  let r;
+  for (let proba = 0; proba < 4; proba++) { // 429 oznacza za dużo zapytań naraz: chwila przerwy i jeszcze raz
+    if (proba) await new Promise((ok) => setTimeout(ok, 1500 * proba));
+    r = await fetch(`https://${host}/v1/${sciezka}?${q}`, { signal: AbortSignal.timeout(15000) });
+    if (r.status !== 429) break;
+  }
   if (!r.ok) throw new Error('pogoda');
   return wezDni(await r.json());
 });
