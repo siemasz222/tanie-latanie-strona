@@ -24,7 +24,7 @@ async function serwer(akcja, { q = '', dane, moje = false } = {}) {
   let r;
   try {
     r = await fetch(akcja === 'okazje' ? API.replace(/loty$/, 'okazje') : `${API}?akcja=${akcja}${q ? `&${q}` : ''}`, {
-      method: dane ? 'POST' : 'GET', body: dane && JSON.stringify(dane), signal: AbortSignal.timeout(45000),
+      method: dane ? 'POST' : 'GET', body: dane && JSON.stringify(dane), signal: AbortSignal.timeout(90000),
       headers: { ...(dane && { 'Content-Type': 'application/json' }), ...((dane || moje) && { 'x-urzadzenie': urzadzenie() }) },
     });
   } catch { throw new Error('Nie mogę połączyć się z serwerem. Sprawdź internet i spróbuj ponownie.'); }
@@ -102,7 +102,9 @@ async function policzPogode(l) {
     if (!dni.length) throw new Error('brak');
     v = { typ: 'prognoza', dni, ...podsumuj(dni) };
   } else {
-    const lata = await Promise.all([1, 2, 3].map((n) => meteo('archive-api.open-meteo.com', 'archive', l.miejsce, wLatach(dodaj(l.od, -2), n), wLatach(dodaj(l.doDnia, 2), n))));
+    // archiwum kończy się kilka dni temu, więc dla dat pod koniec roku zaczynamy rok wcześniej
+    const p = wLatach(dodaj(l.doDnia, 2), 1) <= dodaj(dzis(), -7) ? 1 : 2;
+    const lata = await Promise.all([p, p + 1, p + 2].map((n) => meteo('archive-api.open-meteo.com', 'archive', l.miejsce, wLatach(dodaj(l.od, -2), n), wLatach(dodaj(l.doDnia, 2), n))));
     const dni = lata.flat();
     if (!dni.length) throw new Error('brak');
     v = { typ: 'zwykle', dni: null, ...podsumuj(dni) };

@@ -70,10 +70,10 @@ $('#p-lotniska').addEventListener('click', () => {
 });
 
 // ---------- Kalendarz ----------
-const MAX_OKNO = 120;
+const MAX_OKNO = 365;
 $('#p-termin').addEventListener('click', () => {
   let a = p.od, b = p.do, widok = p.od.slice(0, 7), tryb = 'od', uwaga = '';
-  const dzis = D.dzis(), kon = D.dodaj(dzis, 330);
+  const dzis = D.dzis(), kon = D.dodaj(dzis, 365);
   const najdalej = () => { const m = D.dodaj(a, MAX_OKNO); return m < kon ? m : kon; };
   const najblizej = () => D.dodaj(a, p.min);
   if (b > najdalej()) b = najdalej();
@@ -92,6 +92,7 @@ $('#p-termin').addEventListener('click', () => {
     const y = okno.open ? okno.scrollTop : 0, dl = najdalej();
     const t = otworz(html`<div class="wn"><h2>Kiedy możesz lecieć?</h2>
       <div class="konce" role="group" aria-label="Którą datę ustawiasz"><button type="button" data-tryb="od" aria-pressed="${tryb === 'od'}"><span class="etykieta">Wylot najwcześniej</span><b>${D.zDniem(a)}</b></button><button type="button" data-tryb="do" aria-pressed="${tryb === 'do'}"><span class="etykieta">Powrót najpóźniej</span><b>${b ? D.zDniem(b) : 'wybierz dzień'}</b></button></div>
+      <div class="rzad">${[['Miesiąc', 30], ['3 miesiące', 91], ['Pół roku', 182], ['Cały rok', 365]].map(([n, x]) => html`<button type="button" class="chip" data-okres="${x}">${n}</button>`)}</div>
       <div role="status">${uwaga ? html`<p class="uwaga-kal">${uwaga}</p>` : html`<p>${tryb === 'od' ? 'Kliknij pierwszy dzień, w którym możesz wylecieć.' : `Kliknij ostatni dzień powrotu. Żółte pole pokazuje możliwe daty, najdalej ${D.krotko(dl)}.`}</p>`}</div>
       ${tryb === 'do' && b !== dl ? html`<div><button type="button" class="drugi" data-max>Weź najdalszą datę: ${D.krotko(dl)}</button></div>` : ''}
       <div class="kalnav"><button type="button" data-m="-1" aria-label="Wcześniej" ${widok <= dzis.slice(0, 7) ? new Surowe('disabled') : ''}>←</button><button type="button" data-m="1" aria-label="Później" ${nast(widok, 1) >= kon.slice(0, 7) ? new Surowe('disabled') : ''}>→</button></div>
@@ -101,15 +102,16 @@ $('#p-termin').addEventListener('click', () => {
     const pokaz = (d) => { const m = d.slice(0, 7); if (m < widok || m > nast(widok, 1)) widok = m === dzis.slice(0, 7) ? m : nast(m, -1); };
     t.querySelectorAll('[data-m]').forEach((x) => x.addEventListener('click', () => { widok = nast(widok, +x.dataset.m); rysuj(); $(`[data-m="${x.dataset.m}"]`)?.focus({ preventScroll: true }); }));
     t.querySelectorAll('[data-tryb]').forEach((x) => x.addEventListener('click', () => { tryb = x.dataset.tryb; uwaga = ''; pokaz(tryb === 'od' ? a : b ?? a); rysuj(); $(`[data-tryb="${tryb}"]`)?.focus({ preventScroll: true }); }));
+    t.querySelectorAll('[data-okres]').forEach((x) => x.addEventListener('click', () => { a = dzis; b = D.dodaj(dzis, +x.dataset.okres); tryb = 'do'; uwaga = ''; widok = dzis.slice(0, 7); rysuj(); $(`[data-okres="${x.dataset.okres}"]`)?.focus({ preventScroll: true }); }));
     $('[data-max]', t)?.addEventListener('click', () => { b = najdalej(); uwaga = ''; pokaz(b); rysuj(); $('[data-ok]', okno)?.focus({ preventScroll: true }); });
     t.querySelectorAll('[data-d]').forEach((x) => x.addEventListener('click', () => {
       const d = x.dataset.d; uwaga = '';
       if (tryb === 'od' || d <= a) { // nowy początek; koniec zostaje, jeśli nadal pasuje
         a = d; tryb = 'do';
-        if (b && b > najdalej()) { b = najdalej(); uwaga = `Termin może mieć najwyżej ${MAX_OKNO} dni, więc powrót przesunąłem na ${D.krotko(b)}. Możesz wybrać wcześniejszy.`; }
+        if (b && b > najdalej()) { b = najdalej(); uwaga = `Termin może mieć najwyżej rok, więc powrót przesunąłem na ${D.krotko(b)}. Możesz wybrać wcześniejszy.`; }
         if (b && b < najblizej()) b = null;
       } else if (d > najdalej()) {
-        b = najdalej(); uwaga = `Termin może mieć najwyżej ${MAX_OKNO} dni. Zaznaczyłem najdalszy możliwy dzień: ${D.krotko(b)}.`; pokaz(b);
+        b = najdalej(); uwaga = `Termin może mieć najwyżej rok. Zaznaczyłem najdalszy możliwy dzień: ${D.krotko(b)}.`; pokaz(b);
       } else b = d;
       rysuj(); ($(`[data-d="${d}"]`) ?? $('[data-ok]', okno))?.focus({ preventScroll: true });
     }));
@@ -136,7 +138,7 @@ async function start() {
   history.replaceState(null, '', `?${q}`);
   const btn = $('.glowny[type=submit]'); btn.disabled = true;
   $('#pasek').hidden = true; $('#wiecej').hidden = true; wstaw($('#lista'), '');
-  wstaw($('#komunikat'), html`<div class="info leci"><img src="icons/192.png" alt="">Sprawdzam ceny z ${szukane.z.length === 1 ? 'jednego lotniska' : `${szukane.z.length} lotnisk`}…</div>`);
+  wstaw($('#komunikat'), html`<div class="info leci"><img src="icons/192.png" alt="">Sprawdzam ceny z ${szukane.z.length === 1 ? 'jednego lotniska' : `${szukane.z.length} lotnisk`}…${D.roznica(szukane.od, szukane.do) > 100 ? ' To długi okres, więc może potrwać do pół minuty.' : ''}</div>`);
   $('#wyniki').scrollIntoView({ block: 'start' });
   try {
     lotniska ??= await fetch('data/airports.json').then((r) => { if (!r.ok) throw new Error('Nie udało się wczytać listy lotnisk. Odśwież stronę.'); return r.json(); });
@@ -219,7 +221,7 @@ function bilet(l) {
       <div class="dojazd">${dojazd(m)}</div>
       <div class="pogoda" data-id="${l.id}">${pg ? opisPogody(pg) : html`<small>Sprawdzam pogodę…</small>`}</div>
     </div>
-    <div class="odcinek"><div><span class="cena">${zl(l.cena)}</span><small>w obie strony, za osobę${l.inne?.length ? `, +${l.inne.length} z innych lotnisk` : ''}</small></div><button type="button" class="drugi" data-szcz="${l.id}">Zobacz</button></div>
+    <div class="odcinek"><div><span class="cena">${zl(l.cena)}</span><small>w obie strony, za osobę${l.inne?.length ? `, +${l.inne.length} z innych lotnisk` : ''}</small></div><div class="guziki"><button type="button" class="okragly mapka" data-mapa="${l.id}" aria-label="Pokaż na mapie: ${m.miasto}">🗺️</button><button type="button" class="drugi" data-szcz="${l.id}">Zobacz</button></div></div>
   </article>`;
 }
 $('#kraje').addEventListener('click', (e) => {
@@ -228,16 +230,20 @@ $('#kraje').addEventListener('click', (e) => {
   ile = 24; rysuj(); $(`#kraje [data-k="${k}"]`)?.focus({ preventScroll: true });
 });
 $('#lista').addEventListener('click', (e) => {
-  const u = e.target.closest('[data-ulub]'), s = e.target.closest('[data-szcz]');
+  const u = e.target.closest('[data-ulub]'), s = e.target.closest('[data-szcz]'), mp = e.target.closest('[data-mapa]');
   if (u) {
     const k = u.dataset.ulub; if (!ulubione.delete(k)) ulubione.add(k);
     pamiec.zapisz('ulubione', [...ulubione]);
     document.querySelectorAll(`[data-ulub="${k}"]`).forEach((x) => { x.textContent = ulubione.has(k) ? '♥' : '♡'; x.setAttribute('aria-pressed', ulubione.has(k)); });
   }
+  if (mp) { const m = loty.find((l) => l.id === mp.dataset.mapa).miejsce; otworz(html`<div class="wn"><h2>${m.emoji} ${m.miasto}</h2>${mapa(m)}</div>`); }
   if (s) szczegoly(loty.find((l) => l.id === s.dataset.szcz));
 });
 
 // ---------- Szczegóły ----------
+// Mapa Google wczytuje się dopiero po kliknięciu, wcześniej nic nie wysyłamy do Google.
+const mapa = (m) => html`<iframe class="mapa" title="Mapa: ${m.miasto}" src="https://www.google.com/maps?q=${m.lat},${m.lon}&z=5&hl=pl&output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <p><a href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lon}" target="_blank" rel="noopener">Otwórz w Mapach Google</a></p>`;
 const bezKresek = (d) => d.slice(2).replaceAll('-', '');
 const porownaj = (l) => [
   ['Kiwi', `https://www.kiwi.com/deep?from=${l.z}&to=${l.do}&departure=${l.od}&return=${l.doDnia}`],
@@ -259,6 +265,7 @@ function szczegoly(l) {
     ${inne.length ? html`<section><h3>Do tego miasta także</h3><div class="rzad">${inne.map((x) => html`<button type="button" class="chip" data-inny="${x.id}">${nazwaLot(x.z)} → ${x.do}, ${D.krotko(x.od)} <b>${zl(x.cena)}</b></button>`)}</div></section>` : ''}
     <section><h3>Z lotniska do centrum</h3><div class="dojazd">${dojazd(m)}</div>${m.czym ? html`<p>Komunikacją: ${m.czym}.</p>` : ''}
       <p><a href="https://www.google.com/maps/dir/?api=1&origin=${q(`${l.do} airport`)}&destination=${m.lat},${m.lon}&travelmode=transit" target="_blank" rel="noopener">Sprawdź trasę w Mapach Google</a></p></section>
+    <section id="s-mapa"><button type="button" class="drugi" data-mapa>🗺️ Pokaż ${m.miasto} na mapie</button></section>
     <section><h3>Porównaj ceny gdzie indziej</h3><div class="rzad">${porownaj(l).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div><p>Kiwi, Skyscanner i Google otwierają się z wpisaną trasą i datami, także z przesiadkami. W eSky wpisz je ręcznie.</p></section>
     <section><h3>Pogoda</h3><div id="s-pogoda"><p>Sprawdzam…</p></div></section>
     ${l.linia === 'Ryanair' || l.zrodlo === 'Przykład' ? html`<section><h3>Inne tanie terminy</h3><div id="s-terminy"><p>Szukam…</p></div></section>` : ''}
@@ -266,6 +273,7 @@ function szczegoly(l) {
     <section><h3>Imprezy i wydarzenia</h3>${imp.length ? html`<ul class="lis">${imp.map((i) => html`<li>${i.nazwa}</li>`)}</ul><p>To imprezy, które zwykle odbywają się w miesiącu Twojego wyjazdu. Dokładną datę sprawdź przed zakupem.</p>` : html`<p>Nie mam w bazie dużej imprezy w tym terminie.</p>`}
       <p><a href="https://www.google.com/search?q=${q(`wydarzenia koncerty ${m.miasto} ${nm} ${rok}`)}" target="_blank" rel="noopener">Poszukaj koncertów i wydarzeń: ${nm} ${rok}</a></p></section>
   </div>`);
+  $('[data-mapa]', t).addEventListener('click', () => wstaw($('#s-mapa', t), html`<h3>Mapa</h3>${mapa(m)}`));
   t.querySelectorAll('[data-inny]').forEach((b) => b.addEventListener('click', () => szczegoly(loty.find((x) => x.id === b.dataset.inny))));
   $('[data-sledz]', t).addEventListener('click', () => oknoSledzenia({ ...parametry(), z: [l.z], od: szukane.od, do: szukane.do, min: szukane.min, max: szukane.max, cel: l.do }, `${nazwaLot(l.z)} → ${m.miasto}`, l.cena));
   pogoda(l).then((x) => { const el = $('#s-pogoda', t); if (el) wstaw(el, x?.dni ? html`<div class="dnip">${x.dni.map((d) => html`<div>${D.zDniem(d.data)}<em>${ikonaPogody({ max: d.max, chmury: d.chmury, deszcz: d.opad >= 1 ? 1 : 0 })}</em><b>${Math.round(d.max)}°</b> / ${Math.round(d.min)}°<br>☁️ ${Math.round(d.chmury)}%<br>☔ ${d.opad} mm</div>`)}</div>` : html`<div class="pogoda">${opisPogody(x)}</div>${x ? html`<p>Do wyjazdu jest ponad dwa tygodnie, więc to średnia z trzech ostatnich lat. Prognoza pojawi się bliżej wylotu.</p>` : ''}`); });
