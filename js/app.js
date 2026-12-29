@@ -1,9 +1,9 @@
-import { MIASTA, WYLOTY } from './miasta.js?v=1.17';
-import { aktywneKraje } from './regiony.js?v=1.17';
-import { DEMO, WERSJA } from './config.js?v=1.17';
-import * as D from './daty.js?v=1.17';
-import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.17';
-import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.17';
+import { MIASTA, WYLOTY } from './miasta.js?v=1.18';
+import { aktywneKraje } from './regiony.js?v=1.18';
+import { DEMO, WERSJA } from './config.js?v=1.18';
+import * as D from './daty.js?v=1.18';
+import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.18';
+import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.18';
 
 const $ = (s, w = document) => w.querySelector(s);
 /** Bezpieczny szablon: wszystko, co wstawiane, jest zamieniane na zwykły tekst, chyba że samo jest z html``. */
@@ -190,6 +190,7 @@ function komunikaty(w) {
   if (z.ryanair === 'blad' && z.aviasales !== 'ok') t.push(html`<div class="info uwaga"><p>Linie lotnicze chwilowo nie odpowiadają. Spróbuj ponownie za kilka minut.</p></div>`);
   else if (z.aviasales === 'brak-klucza') t.push(html`<div class="info uwaga"><p>Ceny na liście pochodzą z Ryanaira. ${szukane.przesiadki ? 'Lotów z przesiadką tu nie ma. ' : ''}Wizz Air, LOT i pozostałe linie sprawdzisz przez linki z gotową trasą i datami.</p><p><button type="button" class="drugi" data-innelinie>Sprawdź Wizz Air i inne linie</button></p></div>`);
   else if ([z.ryanair, z.aviasales].some((x) => x !== 'ok')) t.push(html`<div class="info uwaga"><p>Część cen się nie wczytała, więc lista może być niepełna.</p></div>`);
+  else t.push(html`<div class="info uwaga"><p>Ceny Ryanaira są bieżące. Ceny innych linii mogą mieć do 7 dni, więc na stronie oferty bywają inne.</p><p><button type="button" class="drugi" data-innelinie>Sprawdź dowolną trasę</button></p></div>`);
   if (!loty.length) t.push(html`<div class="info"><h2>Pusto w tym terminie</h2><p>Spróbuj dłuższego okresu, innej liczby dni albo zaznacz więcej lotnisk.</p></div>`);
   wstaw($('#komunikat'), t);
 }
@@ -240,7 +241,7 @@ const dojazd = (m) => (m.km == null ? html`<span>Brak danych o dojeździe</span>
 
 // Logo linii według kodu IATA z numeru lotu. Nowe logo: dopisz w scripts/logotypy.py i tutaj. Bez logo widać sam kod.
 const LOGA = new Set(['AF', 'BA', 'DY', 'FR', 'KL', 'LH', 'LO', 'PC', 'TK', 'U2', 'W6']);
-const TA_SAMA = { RR: 'FR', W4: 'W6', W9: 'W6' };
+const TA_SAMA = { RR: 'FR', W4: 'W6', W9: 'W6', D8: 'DY', EC: 'U2' };
 const logo = (l, odcinek) => {
   const linia = odcinek.linia ?? l.linia, kod = [odcinek.nr, odcinek.linia ? '' : l.tam.nr].map((n) => /^[A-Z0-9]{2}/.exec(n ?? '')?.[0]).find(Boolean) ?? '✈', k = TA_SAMA[kod] ?? kod;
   return html`<span class="logol" title="${linia}">${LOGA.has(k) ? html`<img src="logos/${k}.svg" alt="${linia}" width="28" height="28">` : html`<b role="img" aria-label="${linia}">${kod}</b>`}</span>`;
@@ -252,7 +253,7 @@ const przewoznik = (l) => {
 const strona = (u, opis) => (bezp(u) ? html`<a class="oferta" href="${u}" target="_blank" rel="noopener">${opis}: ${new URL(u).hostname.replace('www.', '')} ↗</a>` : '');
 // Tam i powrót różnymi liniami to dwa bilety, więc i dwa linki.
 const linkOferty = (l) => (l.laczony ? html`<div class="rzad">${strona(l.tam.link, `Tam ${zl(l.tam.cena)}`)}${strona(l.powrot.link, `Powrót ${zl(l.powrot.cena)}`)}</div>` : strona(l.link, 'Strona oferty'));
-const kup = (l) => [l.laczony ? [l.tam.link, 'Kup lot tam'] : [l.link, 'Kup u przewoźnika'], l.laczony && [l.powrot.link, 'Kup powrót']]
+const kup = (l) => [l.laczony ? [l.tam.link, 'Kup lot tam'] : [l.link, l.zrodlo === 'Aviasales' ? 'Zobacz ofertę' : 'Kup u przewoźnika'], l.laczony && [l.powrot.link, 'Kup powrót']]
   .filter((x) => x && bezp(x[0])).map(([u, t]) => html`<a class="glowny" href="${u}" target="_blank" rel="noopener">${t}</a>`);
 function bilet(l) {
   const m = l.miejsce, u = ulubione.has(l.do), pg = znanaPogoda(l);
@@ -266,7 +267,7 @@ function bilet(l) {
       <div class="pogoda" data-id="${l.id}">${pg ? opisPogody(pg) : html`<small>Sprawdzam pogodę…</small>`}</div>
       ${linkOferty(l)}
     </div>
-    <div class="odcinek"><div><span class="cena">${zl(l.cena)}</span><small>w obie strony, za osobę${l.inne?.length ? `, +${l.inne.length} z innych lotnisk` : ''}</small></div><button type="button" class="drugi" data-szcz="${l.id}">Zobacz</button></div>
+    <div class="odcinek"><div><span class="cena">${zl(l.cena)}</span><small>w obie strony, za osobę${l.zDnia ? `, cena z ${D.krotko(l.zDnia)}` : ''}${l.inne?.length ? `, +${l.inne.length} z innych lotnisk` : ''}</small></div><button type="button" class="drugi" data-szcz="${l.id}">Zobacz</button></div>
   </article>`;
 }
 $('#kraje').addEventListener('click', (e) => {
@@ -327,7 +328,7 @@ function rysujSzczegoly(l) {
   const q = encodeURIComponent, nm = D.MIES[+l.od.slice(5, 7) - 1], rok = l.od.slice(0, 4);
   const t = otworz(html`<div class="duza" style="--k:${kolor(l)}"><span class="em" aria-hidden="true">${m.emoji}</span><div><h2>${m.miasto}</h2><p>${flaga(l.kraj)}${kraj(l.kraj)}</p></div></div>
   <div class="wn">
-    <div class="naglowek"><div><span class="cena">${zl(l.cena)}</span> <small>w obie strony, za osobę</small></div>
+    <div class="naglowek"><div><span class="cena">${zl(l.cena)}</span> <small>w obie strony, za osobę${l.zDnia ? `, cena z ${D.krotko(l.zDnia)}` : ''}</small></div>
       <div class="rzad">${kup(l)}<button type="button" class="drugi" data-sledz>🔔 Śledź cenę</button></div></div>
     <section><h3>Lot</h3>${przewoznik(l)}<div class="trasa"><span>Tam</span><span>${D.zDniem(l.od)}, ${nazwaLot(l.z)} → ${l.do}</span>${logo(l, l.tam)}<span>${D.godz(l.tam.wylot)}${l.tam.przylot ? `–${D.godz(l.tam.przylot)}` : ''}</span><span>Powrót</span><span>${D.zDniem(l.doDnia)}, ${l.do} → ${nazwaLot(l.z)}</span>${logo(l, l.powrot)}<span>${D.godz(l.powrot.wylot)}${l.powrot.przylot ? `–${D.godz(l.powrot.przylot)}` : ''}</span></div>
       <div class="fakty"><span>${l.przesiadki ? `przesiadki: ${l.przesiadki}` : 'bez przesiadek'}</span>${l.naMiejscu ? html`<span>${l.naMiejscu} godzin na miejscu</span>` : ''}<span>godziny lokalne</span></div>${l.laczony ? html`<p>To dwa osobne bilety u dwóch przewoźników. Kup oba tego samego dnia, bo zmiana jednego nie przesuwa drugiego.</p>` : ''}${linkOferty(l)}</section>
