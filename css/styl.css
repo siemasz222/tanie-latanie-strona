@@ -103,11 +103,13 @@ footer{padding:0 1rem 2.5rem;color:var(--szary);font-size:.9rem;max-width:74rem}
 
 dialog{border:0;padding:0;border-radius:1.8rem;width:min(46rem,calc(100vw - 1.5rem));max-height:min(88dvh,60rem);color:inherit;box-shadow:0 30px 80px -20px #17255a;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a9b8d3 transparent}
 dialog::backdrop{background:#17255a99}
-.zamknij{position:sticky;top:.8rem;margin:.8rem .8rem -3.8rem auto;z-index:3;background:#fff;box-shadow:0 2px 10px #17255a44;font-weight:800}
+.belka{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;background:#fff;padding:.5rem .8rem;border-bottom:2px solid var(--linia)}
+.belka button{border:0;background:var(--jasne);border-radius:2rem;min-height:2.75rem;min-width:2.75rem;font-weight:700}
+.belka .wroc{padding:0 1.1rem 0 .9rem}.belka button:hover{background:var(--slonce)}
 #tresc>.wn{padding:1.4rem;display:grid;gap:1.2rem;grid-template-columns:minmax(0,1fr)}
-.wn>h2{font-size:1.7rem;font-weight:800;padding-right:3.5rem}
+.wn>h2{font-size:1.7rem;font-weight:800}
 .wn h3{font-size:1.3rem;font-weight:800;margin-bottom:.5rem}
-.duza{padding:1.6rem 4.5rem 1.4rem 1.4rem;background:var(--k);display:flex;gap:1rem;align-items:center}
+.duza{padding:1.3rem 1.4rem 1.1rem;background:var(--k);display:flex;gap:1rem;align-items:center}
 .duza .em{font-size:3.2rem;line-height:1}.duza h2{font-size:2.1rem;font-weight:800}
 .duza p{display:flex;gap:.5rem;align-items:center;font-weight:600}
 .rzad{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}

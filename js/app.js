@@ -46,8 +46,28 @@ function rysujFormularz() {
 }
 
 // ---------- Okno ----------
+// `stos` pamięta otwarte ekrany. Każdy ma wpis w historii przeglądarki, więc „Wstecz” w telefonie też cofa o jeden ekran.
 const okno = $('#okno');
+let stos = [];
 function otworz(h) { wstaw($('#tresc'), h); if (!okno.open) okno.showModal(); okno.scrollTop = 0; return $('#tresc'); }
+/** Otwiera nowy ekran. `zamiast` podmienia bieżący, więc cofanie go pominie. */
+function ekran(rysuj, zamiast = false) {
+  if (zamiast && stos.length) stos[stos.length - 1] = { rysuj, y: 0 };
+  else {
+    if (stos.length) stos[stos.length - 1].y = okno.scrollTop;
+    stos.push({ rysuj, y: 0 }); history.pushState({ okno: stos.length }, '');
+  }
+  rysuj();
+}
+window.addEventListener('popstate', () => {
+  const ile = history.state?.okno ?? 0;
+  if (ile >= stos.length) return;
+  stos = stos.slice(0, ile);
+  if (!ile) { okno.close(); return; }
+  const e = stos[ile - 1]; e.rysuj(); okno.scrollTop = e.y;
+});
+okno.addEventListener('close', () => { const n = stos.length; stos = []; if (n) history.go(-n); });
+$('.wroc').addEventListener('click', () => history.back());
 $('.zamknij').addEventListener('click', () => okno.close());
 okno.addEventListener('click', (e) => { if (e.target === okno) okno.close(); });
 function toast(t) {
@@ -57,7 +77,7 @@ function toast(t) {
 }
 
 // ---------- Lotniska wylotu ----------
-$('#p-lotniska').addEventListener('click', () => {
+$('#p-lotniska').addEventListener('click', () => ekran(() => {
   const t = otworz(html`<div class="wn"><h2>Skąd lecisz?</h2><p>Zaznacz jedno lotnisko albo kilka.</p>
     <div class="rzad"><button type="button" class="drugi" data-ust="wsz">Cała Polska</button><button type="button" class="drugi" data-ust="">Wyczyść</button></div>
     <div class="zaznacz">${WYLOTY.map(([k, n]) => html`<label><input type="checkbox" value="${k}" ${p.z.includes(k) ? new Surowe('checked') : ''}>${n}<small>${k}</small></label>`)}</div>
@@ -67,7 +87,7 @@ $('#p-lotniska').addEventListener('click', () => {
   t.querySelectorAll('[data-ust]').forEach((b) => b.addEventListener('click', () => { pola.forEach((x) => { x.checked = Boolean(b.dataset.ust); }); zapisz(); }));
   pola.forEach((x) => x.addEventListener('change', zapisz));
   $('[data-ok]', t).addEventListener('click', () => okno.close());
-});
+}));
 
 // ---------- Kalendarz ----------
 const MAX_OKNO = 365;
@@ -117,7 +137,7 @@ $('#p-termin').addEventListener('click', () => {
     }));
     $('[data-ok]', t).addEventListener('click', () => { p.od = a; p.do = b; rysujFormularz(); okno.close(); });
   };
-  rysuj();
+  ekran(rysuj);
 });
 
 document.querySelectorAll('[data-krok]').forEach((b) => b.addEventListener('click', () => {
@@ -236,7 +256,7 @@ $('#lista').addEventListener('click', (e) => {
     pamiec.zapisz('ulubione', [...ulubione]);
     document.querySelectorAll(`[data-ulub="${k}"]`).forEach((x) => { x.textContent = ulubione.has(k) ? '♥' : '♡'; x.setAttribute('aria-pressed', ulubione.has(k)); });
   }
-  if (mp) { const m = loty.find((l) => l.id === mp.dataset.mapa).miejsce; otworz(html`<div class="wn"><h2>${m.emoji} ${m.miasto}</h2>${mapa(m)}</div>`); }
+  if (mp) { const m = loty.find((l) => l.id === mp.dataset.mapa).miejsce; ekran(() => otworz(html`<div class="wn"><h2>${m.emoji} ${m.miasto}</h2>${mapa(m)}</div>`)); }
   if (s) szczegoly(loty.find((l) => l.id === s.dataset.szcz));
 });
 
@@ -251,7 +271,8 @@ const porownaj = (l) => [
   ['Google Flights', `https://www.google.com/travel/flights?hl=pl&curr=PLN&q=${encodeURIComponent(`flights from ${l.z} to ${l.do} on ${l.od} through ${l.doDnia}`)}`],
   ['eSky', 'https://www.esky.pl/'],
 ];
-function szczegoly(l) {
+const szczegoly = (l) => ekran(() => rysujSzczegoly(l));
+function rysujSzczegoly(l) {
   const m = l.miejsce, mies = new Set([+l.od.slice(5, 7), +l.doDnia.slice(5, 7)]);
   const inne = loty.filter((x) => x.id !== l.id && x.miejsce.miasto === m.miasto && x.kraj === l.kraj).sort((a, b) => a.cena - b.cena).slice(0, 8);
   const imp = m.imprezy.filter((i) => i.miesiace.some((x) => mies.has(x)));
@@ -302,14 +323,15 @@ $('#sledz').addEventListener('click', () => {
   const gdzie = f.kraje.size ? [...f.kraje].slice(0, 3).map(kraj).join(', ') + (f.kraje.size > 3 ? ' i inne' : '') : 'cała Europa';
   oknoSledzenia({ ...szukane, kraje }, `${gdzie}, ${D.krotko(szukane.od)} – ${D.krotko(szukane.do)}`, Number.isFinite(najt) ? najt : null);
 });
-function oknoSledzenia(kryteria, opis, cena) {
+const oknoSledzenia = (...a) => ekran(() => rysujSledzenie(...a));
+function rysujSledzenie(kryteria, opis, cena) {
   const t = otworz(html`<form class="wn"><h2>Śledź cenę</h2><p><b>${opis}</b>${cena ? `, teraz od ${zl(cena)}` : ''}. Sprawdzam ceny co 4 godziny.</p>
     <label>Daj znać, gdy cena spadnie do (zł)<input type="number" id="cel-ceny" inputmode="numeric" min="1" max="99999" value="${cena ? Math.max(1, Math.floor(cena * 0.85 / 10) * 10) : ''}"></label>
     <p>Gdy zostawisz puste pole, powiadomię Cię o spadku o co najmniej 10%.</p><p class="blad" role="alert"></p>
     <button class="glowny">Włącz śledzenie</button></form>`);
   $('form', t).addEventListener('submit', async (e) => {
     e.preventDefault(); const b = $('.glowny', t), v = $('#cel-ceny', t).value; b.disabled = true; $('.blad', t).textContent = '';
-    try { await wyslij('alert', { kryteria, opis, cena_max: v ? +v : null, cena_startowa: cena }); await odswiezKonto(); panelAlertow(); toast('Śledzę! Dam znać, gdy będzie taniej.'); }
+    try { await wyslij('alert', { kryteria, opis, cena_max: v ? +v : null, cena_startowa: cena }); await odswiezKonto(); if (t.isConnected && $('form', t)) panelAlertow(true); toast('Śledzę! Dam znać, gdy będzie taniej.'); }
     catch (x) { b.disabled = false; $('.blad', t).textContent = x.message; }
   });
 }
@@ -318,7 +340,8 @@ async function odswiezKonto() {
   const n = konto.powiadomienia.filter((x) => !x.przeczytane).length;
   $('#licznik').hidden = !n; $('#licznik').textContent = n;
 }
-function panelAlertow() {
+const panelAlertow = (zamiast) => ekran(rysujAlerty, zamiast);
+function rysujAlerty() {
   const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !DEMO;
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   const t = otworz(html`<div class="wn"><h2>Moje oferty</h2>
@@ -330,7 +353,7 @@ function panelAlertow() {
       ${pushOk || DEMO ? '' : html`<p>${ios ? 'Na iPhonie najpierw dodaj aplikację do ekranu początkowego (Udostępnij, potem „Do ekranu początkowego”) i otwórz ją stamtąd.' : 'Ta przeglądarka nie obsługuje takich powiadomień.'}</p>`}
       <label class="przelacznik"><input type="checkbox" disabled><i></i>Mailem (wkrótce)</label></section></div>`);
   t.querySelectorAll('[data-usun]').forEach((b) => b.addEventListener('click', async () => {
-    b.disabled = true; try { await wyslij('usun-alert', { id: b.dataset.usun }); await odswiezKonto(); panelAlertow(); } catch (e) { b.disabled = false; toast(e.message); }
+    b.disabled = true; try { await wyslij('usun-alert', { id: b.dataset.usun }); await odswiezKonto(); if (b.isConnected) rysujAlerty(); } catch (e) { b.disabled = false; toast(e.message); }
   }));
   $('#push', t).addEventListener('change', async (e) => {
     const el = e.target; el.disabled = true;
