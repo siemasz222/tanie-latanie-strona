@@ -1,9 +1,9 @@
-import { MIASTA, WYLOTY } from './miasta.js';
-import { aktywneKraje } from './regiony.js';
-import { DEMO, WERSJA } from './config.js';
-import * as D from './daty.js';
-import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js';
-import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js';
+import { MIASTA, WYLOTY } from './miasta.js?v=1.14';
+import { aktywneKraje } from './regiony.js?v=1.14';
+import { DEMO, WERSJA } from './config.js?v=1.14';
+import * as D from './daty.js?v=1.14';
+import { wzbogac, posortuj, przefiltruj, SORTOWANIA, ikonaPogody, punkty, grupuj } from './logika.js?v=1.14';
+import { pamiec, szukaj, terminy, pogoda, znanaPogoda, atrakcje, moje, okazje, wyslij, kluczPush, zapytanie } from './api.js?v=1.14';
 
 const $ = (s, w = document) => w.querySelector(s);
 /** Bezpieczny szablon: wszystko, co wstawiane, jest zamieniane na zwykły tekst, chyba że samo jest z html``. */
@@ -408,14 +408,18 @@ if ('serviceWorker' in navigator && !DEMO) navigator.serviceWorker.register('sw.
 odswiezKonto().then(() => { if (location.hash === '#alerty') panelAlertow(); });
 setInterval(() => document.visibilityState === 'visible' && odswiezKonto(), 600000);
 // Apka bywa otwarta całymi dniami (zwłaszcza zainstalowana), więc po powrocie do niej sprawdzamy, czy wyszła nowa wersja.
-async function sprawdzWersje() {
+async function sprawdzWersje(naStarcie = false) {
   if (WERSJA === 'robocza' || document.visibilityState !== 'visible') return;
   const x = await fetch('wersja.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  if (x?.wersja && x.wersja !== WERSJA) { $('#nowa').textContent = `Jest nowa wersja ${x.wersja}. Odśwież`; $('#nowa').hidden = false; }
+  if (x?.wersja && x.wersja !== WERSJA) {
+    // Zaraz po otwarciu odświeżamy sami (raz na wersję), później tylko proponujemy, żeby nie przerywać oglądania.
+    if (naStarcie && sessionStorage.getItem('wersja') !== x.wersja) { sessionStorage.setItem('wersja', x.wersja); location.reload(); return; }
+    $('#nowa').textContent = `Jest nowa wersja ${x.wersja}. Odśwież`; $('#nowa').hidden = false;
+  }
 }
 $('#wersja').textContent = `wersja ${WERSJA}`;
-sprawdzWersje();
+sprawdzWersje(true);
 $('#nowa').addEventListener('click', () => location.reload());
-document.addEventListener('visibilitychange', sprawdzWersje);
-setInterval(sprawdzWersje, 600000);
+document.addEventListener('visibilitychange', () => sprawdzWersje());
+setInterval(() => sprawdzWersje(), 600000);
 if (adres.get('z') && p.z.length) start();
