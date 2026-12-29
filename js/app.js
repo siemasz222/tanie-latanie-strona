@@ -262,7 +262,9 @@ $('#lista').addEventListener('click', (e) => {
 
 // ---------- Szczegóły ----------
 // Mapa Google wczytuje się dopiero po kliknięciu, wcześniej nic nie wysyłamy do Google.
-const mapa = (m) => html`<iframe class="mapa" title="Mapa: ${m.miasto}" src="https://www.google.com/maps?q=${m.lat},${m.lon}&z=5&hl=pl&output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe>
+// Szukamy po nazwie, bo wtedy Google stawia pinezkę i podpis.
+const naMapie = (m) => encodeURIComponent(`${m.miasto.split(/ i |[/(]/)[0].replace(/ (Torp|Skavsta|Prestwick)|-Hahn/, '').trim()}, ${kraj(m.kraj)}`);
+const mapa = (m) => html`<iframe class="mapa" title="Mapa: ${m.miasto}" src="https://www.google.com/maps?q=${naMapie(m)}&z=5&hl=pl&output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe>
   <p><a href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lon}" target="_blank" rel="noopener">Otwórz w Mapach Google</a></p>`;
 const bezKresek = (d) => d.slice(2).replaceAll('-', '');
 const porownaj = (l) => [

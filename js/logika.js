@@ -13,6 +13,7 @@ export function wzbogac(l, lotniska) {
   const od = l.tam.wylot.slice(0, 10), do_ = l.powrot.wylot.slice(0, 10), dni = roznica(od, do_);
   const wPowietrzu = l.tam.minuty ?? (z ? Math.round((35 + odleglosc(z[2], z[3], lt[2], lt[3]) / 780 * 60) / 5) * 5 : null);
   const naMiejscu = l.tam.przylot ? Math.round((Date.parse(l.powrot.wylot + 'Z') - Date.parse(l.tam.przylot + 'Z')) / 3600000) : null;
+  miejsce.kraj = lt[1];
   return { ...l, miejsce, kraj: lt[1], od, doDnia: do_, dni, wPowietrzu, naMiejscu };
 }
 
