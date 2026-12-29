@@ -1,6 +1,6 @@
 // Czysta logika widoku (bez DOM), testowana w test/logika.test.js
-import { MIASTA } from './miasta.js?v=1.19';
-import { roznica } from './daty.js?v=1.19';
+import { MIASTA } from './miasta.js?v=1.20';
+import { roznica } from './daty.js?v=1.20';
 
 const R = Math.PI / 180;
 export const odleglosc = (a, b, c, d) => 12742 * Math.asin(Math.sqrt(Math.sin((c - a) * R / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin((d - b) * R / 2) ** 2));
